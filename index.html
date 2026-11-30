@@ -38,13 +38,26 @@
                 <h1 class="logo-text">TORA<span class="logo-highlight">Advanced</span></h1>
             </div>
             <p class="hub-subtitle">Plataforma integral de optimización matemática e Investigación de Operaciones.</p>
+            <div class="hub-tools">
+                <label class="module-search">
+                    <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+                    <input id="module-search" type="search" aria-label="Buscar módulos" placeholder="Buscar un método o algoritmo..." autocomplete="off">
+                </label>
+                <nav class="category-filters" aria-label="Filtrar módulos por categoría">
+                    <button class="filter-button" type="button" data-filter="all" aria-pressed="true">Todos</button>
+                    <button class="filter-button" type="button" data-filter="linear" aria-pressed="false">Programación lineal</button>
+                    <button class="filter-button" type="button" data-filter="transport" aria-pressed="false">Transporte</button>
+                    <button class="filter-button" type="button" data-filter="networks" aria-pressed="false">Redes</button>
+                </nav>
+                <p id="results-count" class="results-count" aria-live="polite"></p>
+            </div>
         </header>
 
         <!-- CONTENIDO PRINCIPAL -->
         <main class="hub-content">
 
             <!-- CATEGORÍA 1: PROGRAMACIÓN LINEAL -->
-            <section class="category-block">
+            <section class="category-block" data-category="linear">
                 <div class="category-header">
                     <i class="ph ph-package category-icon cyan"></i>
                     <h2>Programación Lineal</h2>
@@ -132,7 +145,7 @@
             </section>
 
             <!-- CATEGORÍA 2: TRANSPORTE Y ASIGNACIÓN -->
-            <section class="category-block mt-40">
+            <section class="category-block mt-40" data-category="transport">
                 <div class="category-header">
                     <i class="ph ph-truck category-icon magenta"></i>
                     <h2>Transporte y Asignación</h2>
@@ -229,7 +242,7 @@
             </section>
 
             <!-- CATEGORÍA 3: REDES Y RUTAS -->
-            <section class="category-block mt-40">
+            <section class="category-block mt-40" data-category="networks">
                 <div class="category-header">
                     <i class="ph ph-share-network category-icon cyan"></i>
                     <h2>Redes y Rutas</h2>
@@ -310,6 +323,10 @@
                 </div>
             </section>
 
+            <div id="no-results" class="no-results" hidden>
+                <p>No se encontraron módulos. Prueba con otro término o categoría.</p>
+                <button id="reset-module-filters" class="reset-filters-button" type="button">Limpiar búsqueda y filtros</button>
+            </div>
         </main>
 
         <footer class="hub-footer">
