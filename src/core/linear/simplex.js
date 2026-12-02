@@ -41,12 +41,26 @@ let numConstraints = 0;
 let simplexSteps = []; 
 let currentStepIndex = 0;
 
+function invalidarResultados() {
+    if (DOM.resultsPanel) DOM.resultsPanel.style.display = 'none';
+    if (DOM.equationFormPreview) DOM.equationFormPreview.style.display = 'none';
+    simplexSteps = [];
+    currentStepIndex = 0;
+}
+
 // =========================================================================
 // 3. LISTENERS DE INTERFAZ GENERAL
 // =========================================================================
 if (DOM.btnGenerateModel) DOM.btnGenerateModel.addEventListener('click', generarMatrizFormulario);
 if (DOM.btnResetSimplex) DOM.btnResetSimplex.addEventListener('click', reiniciarMóduloCompleto);
 if (DOM.btnCloseModal) DOM.btnCloseModal.addEventListener('click', () => DOM.errorModal.style.display = 'none');
+if (DOM.simplexModelWrapper) {
+    DOM.simplexModelWrapper.addEventListener('input', invalidarResultados);
+    DOM.simplexModelWrapper.addEventListener('change', invalidarResultados);
+}
+if (DOM.optimizationType) DOM.optimizationType.addEventListener('change', invalidarResultados);
+if (DOM.variableCount) DOM.variableCount.addEventListener('input', invalidarResultados);
+if (DOM.constraintCount) DOM.constraintCount.addEventListener('input', invalidarResultados);
 
 if (DOM.btnPrevStep) {
     DOM.btnPrevStep.addEventListener('click', () => {
@@ -69,6 +83,7 @@ if (DOM.btnNextStep) {
 // 4. GENERACIÓN DINÁMICA DE LA MATRIZ DE INPUTS
 // =========================================================================
 function generarMatrizFormulario() {
+    invalidarResultados();
     numVars = parseInt(DOM.variableCount.value);
     numConstraints = parseInt(DOM.constraintCount.value);
 
@@ -156,6 +171,22 @@ function construirFormaEcuacion(type) {
 // =========================================================================
 if (DOM.btnCalculateSimplex) {
     DOM.btnCalculateSimplex.addEventListener('click', () => {
+        invalidarResultados();
+        if (numVars < 1 || numConstraints < 1) {
+            showError('Genera la matriz del modelo antes de calcular.');
+            return;
+        }
+        if (Number(DOM.variableCount.value) !== numVars || Number(DOM.constraintCount.value) !== numConstraints) {
+            showError('Las dimensiones cambiaron. Genera nuevamente la matriz antes de calcular.');
+            return;
+        }
+        for (let i = 1; i <= numConstraints; i++) {
+            const rhs = parseFloat(document.getElementById(`r${i}-rhs`).value);
+            if (Number.isFinite(rhs) && rhs < 0) {
+                showError('Simplex requiere lados derechos no negativos. Para restricciones con lado derecho negativo, usa Gran M o Dos Fases.');
+                return;
+            }
+        }
         let type = DOM.optimizationType.value;
         construirFormaEcuacion(type);
 

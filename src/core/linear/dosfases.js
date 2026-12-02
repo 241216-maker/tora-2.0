@@ -42,13 +42,29 @@ let phase2Steps = [];
 let activePhase = 1; // 1 o 2
 let currentStepIndex = 0;
 
+function invalidarResultados() {
+    setVisibility(DOM.resultsPanel, false);
+    setVisibility(DOM.phaseTransitionBanner, false);
+    phase1Steps = [];
+    phase2Steps = [];
+    activePhase = 1;
+    currentStepIndex = 0;
+}
+
 // Configuración de Listeners de Eventos
 function initEventListeners() {
     if (DOM.btnGenerateModel) DOM.btnGenerateModel.addEventListener('click', generarMatrizDosFases);
     if (DOM.btnResetSimplex) DOM.btnResetSimplex.addEventListener('click', reiniciarModulo);
     if (DOM.btnLoadExample) DOM.btnLoadExample.addEventListener('click', cargarEjemploLibro);
-    if (DOM.btnCloseModal) DOM.btnCloseModal.addEventListener('click', () => DOM.errorModal.style.display = 'none');
+    if (DOM.btnCloseModal) DOM.btnCloseModal.addEventListener('click', () => setVisibility(DOM.errorModal, false));
     if (DOM.btnCalculateTwoPhase) DOM.btnCalculateTwoPhase.addEventListener('click', ejecutarDosFases);
+    if (DOM.twoPhaseModelWrapper) {
+        DOM.twoPhaseModelWrapper.addEventListener('input', invalidarResultados);
+        DOM.twoPhaseModelWrapper.addEventListener('change', invalidarResultados);
+    }
+    if (DOM.optimizationType) DOM.optimizationType.addEventListener('change', invalidarResultados);
+    if (DOM.variableCount) DOM.variableCount.addEventListener('input', invalidarResultados);
+    if (DOM.constraintCount) DOM.constraintCount.addEventListener('input', invalidarResultados);
 
     if (DOM.tabPhase1) {
         DOM.tabPhase1.addEventListener('click', () => {
@@ -98,6 +114,7 @@ document.addEventListener('DOMContentLoaded', initEventListeners);
 // 1. GENERACIÓN DINÁMICA DEL FORMULARIO DE MATRIZ
 // =========================================================================
 function generarMatrizDosFases() {
+    invalidarResultados();
     numVars = parseInt(DOM.variableCount.value, 10);
     numConstraints = parseInt(DOM.constraintCount.value, 10);
 
@@ -145,8 +162,8 @@ function generarMatrizDosFases() {
     html += `</div>`;
 
     DOM.twoPhaseModelWrapper.innerHTML = html;
-    DOM.matrixSection.style.display = 'block';
-    DOM.resultsPanel.style.display = 'none';
+    setVisibility(DOM.matrixSection, true);
+    setVisibility(DOM.resultsPanel, false);
 }
 
 // =========================================================================
@@ -186,6 +203,15 @@ function cargarEjemploLibro() {
 // 3. MOTOR ALGEBRAICO PRINCIPAL: MÉTODO DE DOS FASES
 // =========================================================================
 function ejecutarDosFases() {
+    invalidarResultados();
+    if (numVars < 1 || numConstraints < 1) {
+        showError('Genera la matriz del modelo antes de calcular.');
+        return;
+    }
+    if (Number(DOM.variableCount.value) !== numVars || Number(DOM.constraintCount.value) !== numConstraints) {
+        showError('Las dimensiones cambiaron. Genera nuevamente la matriz antes de calcular.');
+        return;
+    }
     const optType = DOM.optimizationType.value; // "MAX" o "MIN"
     phase1Steps = [];
     phase2Steps = [];
@@ -193,11 +219,27 @@ function ejecutarDosFases() {
     let slackSurplusVars = [];
     let artificialVars = [];
     let constraintTypes = [];
+    const constraints = [];
 
     // Identificar variables adicionales
     for (let i = 1; i <= numConstraints; i++) {
-        const sign = document.getElementById(`r${i}-sign`).value;
+        let sign = document.getElementById(`r${i}-sign`).value;
+        const coefficients = Array.from({ length: numVars }, (_, j) => {
+            const value = parseFloat(document.getElementById(`r${i}-c${j + 1}`).value);
+            return Number.isNaN(value) ? 0 : value;
+        });
+        let rhs = parseFloat(document.getElementById(`r${i}-rhs`).value);
+        if (Number.isNaN(rhs)) rhs = 0;
+
+        if (rhs < 0) {
+            coefficients.forEach((value, j) => { coefficients[j] = -value; });
+            rhs = -rhs;
+            if (sign === '<=') sign = '>=';
+            else if (sign === '>=') sign = '<=';
+        }
+
         constraintTypes.push(sign);
+        constraints.push({ coefficients, rhs });
 
         if (sign === '<=') {
             slackSurplusVars.push({ type: 'slack', constraintIndex: i });
@@ -236,12 +278,10 @@ function ejecutarDosFases() {
     // Cargar Restricciones en Tabla
     for (let i = 0; i < numConstraints; i++) {
         for (let j = 0; j < numVars; j++) {
-            let val = parseFloat(document.getElementById(`r${i+1}-c${j+1}`).value);
-            tableauP1[i][j] = isNaN(val) ? 0 : val;
+            tableauP1[i][j] = constraints[i].coefficients[j];
         }
 
-        let rhsVal = parseFloat(document.getElementById(`r${i+1}-rhs`).value);
-        tableauP1[i][totalColsP1 - 1] = isNaN(rhsVal) ? 0 : rhsVal;
+        tableauP1[i][totalColsP1 - 1] = constraints[i].rhs;
 
         const sign = constraintTypes[i];
         if (sign === '<=') {
@@ -380,7 +420,7 @@ function ejecutarDosFases() {
             DOM.modelStatus.innerText = "Infactible";
             DOM.modelStatus.className = "badge-status online badge-error";
         }
-        DOM.resultsPanel.style.display = 'block';
+        setVisibility(DOM.resultsPanel, true);
         activePhase = 1;
         actualizarPestañasUX();
         renderPasoActual();
@@ -477,21 +517,11 @@ function ejecutarDosFases() {
         let lastRow = tableauP2[totalRowsP2 - 1];
         let pivotCol = -1;
 
-        if (optType === "MAX") {
-            let minVal = -1e-6;
-            for (let j = 0; j < totalColsP2 - 1; j++) {
-                if (lastRow[j] < minVal) {
-                    minVal = lastRow[j];
-                    pivotCol = j;
-                }
-            }
-        } else {
-            let maxVal = 1e-6;
-            for (let j = 0; j < totalColsP2 - 1; j++) {
-                if (lastRow[j] > maxVal) {
-                    maxVal = lastRow[j];
-                    pivotCol = j;
-                }
+        let minVal = -1e-6;
+        for (let j = 0; j < totalColsP2 - 1; j++) {
+            if (lastRow[j] < minVal) {
+                minVal = lastRow[j];
+                pivotCol = j;
             }
         }
 
@@ -565,7 +595,7 @@ function ejecutarDosFases() {
         DOM.modelStatus.className = "badge-status online badge-cyan";
     }
 
-    DOM.resultsPanel.style.display = 'block';
+    setVisibility(DOM.resultsPanel, true);
     
     // Iniciar desplegando por defecto la Fase II
     activePhase = 2;
@@ -581,11 +611,11 @@ function actualizarPestañasUX() {
     if (activePhase === 1) {
         DOM.tabPhase1.classList.add('active');
         DOM.tabPhase2.classList.remove('active');
-        if (DOM.phaseTransitionBanner) DOM.phaseTransitionBanner.style.display = 'none';
+        setVisibility(DOM.phaseTransitionBanner, false);
     } else {
         DOM.tabPhase2.classList.add('active');
         DOM.tabPhase1.classList.remove('active');
-        if (DOM.phaseTransitionBanner) DOM.phaseTransitionBanner.style.display = 'flex';
+        setVisibility(DOM.phaseTransitionBanner, true, 'flex');
     }
 }
 
@@ -689,17 +719,25 @@ function formatNum(num) {
 function showError(msg) {
     if (DOM.errorMessage && DOM.errorModal) {
         DOM.errorMessage.innerText = msg;
-        DOM.errorModal.style.display = 'flex';
+        setVisibility(DOM.errorModal, true, 'flex');
     } else {
         alert(msg);
     }
 }
 
+function setVisibility(element, visible, display = 'block') {
+    if (!element) return;
+    element.classList.toggle('display-none', !visible);
+    element.style.display = visible ? display : 'none';
+}
+
 function reiniciarModulo() {
     if (DOM.variableCount) DOM.variableCount.value = '';
     if (DOM.constraintCount) DOM.constraintCount.value = '';
-    if (DOM.matrixSection) DOM.matrixSection.style.display = 'none';
-    if (DOM.resultsPanel) DOM.resultsPanel.style.display = 'none';
+    setVisibility(DOM.matrixSection, false);
+    setVisibility(DOM.resultsPanel, false);
+    setVisibility(DOM.phaseTransitionBanner, false);
+    setVisibility(DOM.errorModal, false);
     if (DOM.twoPhaseModelWrapper) DOM.twoPhaseModelWrapper.innerHTML = '';
     phase1Steps = [];
     phase2Steps = [];

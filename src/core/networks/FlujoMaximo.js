@@ -28,15 +28,44 @@ document.addEventListener('DOMContentLoaded', () => {
     const metricMaxFlow = document.getElementById('metric-max-flow');
     const flowTableWrapper = document.getElementById('flow-table-wrapper');
 
+    function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, character => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[character]);
+    }
+
+    function invalidarCalculo() {
+        historialPasos = [];
+        indicePaso = 0;
+        controlsIter.style.display = 'none';
+        resultsPanel.style.display = 'none';
+        btnCalculate.style.display = 'block';
+        btnCalculate.textContent = 'Iniciar Algoritmo de Etiquetado';
+        flowRoutesOutput.innerHTML = '';
+        metricMaxFlow.textContent = '0';
+        flowTableWrapper.innerHTML = '';
+        statusBox.textContent = 'Red modificada. Ejecuta nuevamente el algoritmo.';
+    }
+
     // --- 1. AÑADIR ARCO ---
     btnAdd.addEventListener('click', () => {
         const u = inputOrigen.value.trim().toUpperCase();
         const v = inputDestino.value.trim().toUpperCase();
-        const c_ij = parseFloat(inputCapIJ.value) || 0;
-        const c_ji = parseFloat(inputCapJI.value) || 0;
+        const textoCapIJ = inputCapIJ.value.trim();
+        const textoCapJI = inputCapJI.value.trim();
+        const c_ij = Number(textoCapIJ);
+        const c_ji = Number(textoCapJI);
 
         if (!u || !v || u === v) {
             return alert('Ingrese nombres válidos y distintos para los nodos.');
+        }
+        if (textoCapIJ === '' || textoCapJI === '' ||
+            !Number.isFinite(c_ij) || !Number.isFinite(c_ji) || c_ij < 0 || c_ji < 0) {
+            return alert('Las capacidades deben ser valores numéricos iguales o mayores que cero.');
         }
         if (c_ij === 0 && c_ji === 0) {
             return alert('Al menos una capacidad (C_ij o C_ji) debe ser mayor a 0.');
@@ -50,6 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
         arcos.push({ u, v, C_ij: c_ij, C_ji: c_ji });
         conjuntoNodos.add(u);
         conjuntoNodos.add(v);
+        invalidarCalculo();
 
         inputOrigen.value = '';
         inputDestino.value = '';
@@ -71,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
         arcos.forEach((arco, idx) => {
             const div = document.createElement('div');
             div.className = 'edge-item-log';
-            div.innerHTML = `<span><strong>${arco.u} &leftrightarrow; ${arco.v}</strong> : (${arco.C_ij}, ${arco.C_ji})</span>`;
+            div.innerHTML = `<span><strong>${escapeHTML(arco.u)} &leftrightarrow; ${escapeHTML(arco.v)}</strong> : (${arco.C_ij}, ${arco.C_ji})</span>`;
 
             const btnBorrar = document.createElement('button');
             btnBorrar.className = 'btn-small-danger';
@@ -79,6 +109,7 @@ document.addEventListener('DOMContentLoaded', () => {
             btnBorrar.onclick = () => {
                 arcos.splice(idx, 1);
                 recalcularNodos();
+                invalidarCalculo();
                 actualizarListaArcos();
                 dibujarGrafo();
             };
@@ -99,15 +130,14 @@ document.addEventListener('DOMContentLoaded', () => {
     btnReset.addEventListener('click', () => {
         arcos = [];
         conjuntoNodos.clear();
-        historialPasos = [];
-        indicePaso = 0;
-        controlsIter.style.display = 'none';
-        resultsPanel.style.display = 'none';
-        btnCalculate.style.display = 'block';
-        statusBox.innerHTML = 'Red limpiada. Ingrese nuevos datos.';
+        invalidarCalculo();
+        statusBox.textContent = 'Red limpiada. Ingrese nuevos datos.';
+        document.getElementById('network-svg-container').textContent = '';
         actualizarListaArcos();
-        dibujarGrafo();
     });
+
+    inputFuente.addEventListener('input', invalidarCalculo);
+    inputSumidero.addEventListener('input', invalidarCalculo);
 
     // --- 2. ALGORITMO DE ETIQUETADO DE TAHA ---
     function ejecutarAlgoritmoEtiquetado(fuente, sumidero) {
@@ -120,7 +150,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let pasos = [];
         
-        let c = {};
+        let c = Object.create(null);
         conjuntoNodos.forEach(n1 => {
             c[n1] = {};
             conjuntoNodos.forEach(n2 => { c[n1][n2] = 0; });
@@ -136,7 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let numeroRuta = 1;
 
         while (true) {
-            let etiquetas = {};
+            let etiquetas = Object.create(null);
             // Usamos '∞' como string para evitar errores al convertir a JSON
             etiquetas[fuente] = { a: '∞', i: '-' };
             let nodoActual = fuente;
@@ -146,11 +176,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 etiquetas: JSON.parse(JSON.stringify(etiquetas)),
                 residuos: JSON.parse(JSON.stringify(c)),
                 nodoActual,
-                mensaje: `<strong>Paso 1:</strong> Nodo fuente <strong>${fuente}</strong> etiquetado con <strong>[&infin;, -]</strong>. Inicia búsqueda de Ruta ${numeroRuta}.`
+                mensaje: `<strong>Paso 1:</strong> Nodo fuente <strong>${escapeHTML(fuente)}</strong> etiquetado con <strong>[&infin;, -]</strong>. Inicia búsqueda de Ruta ${numeroRuta}.`
             });
 
             let rutaEncontrada = false;
-            let nodosRemovidos = {};
+            let nodosRemovidos = Object.create(null);
 
             while (true) {
                 let S_i = [];
@@ -182,7 +212,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         etiquetas: JSON.parse(JSON.stringify(etiquetas)),
                         residuos: JSON.parse(JSON.stringify(c)),
                         nodoActual: k,
-                        mensaje: `<strong>Paso 3:</strong> Desde nodo <strong>${nodoActual}</strong> se selecciona nodo <strong>${k}</strong> con residuo c_${nodoActual}${k} = ${maxCap}. Se asigna etiqueta <strong>[${a_k}, ${nodoActual}]</strong>.`
+                        mensaje: `<strong>Paso 3:</strong> Desde nodo <strong>${escapeHTML(nodoActual)}</strong> se selecciona nodo <strong>${escapeHTML(k)}</strong> con residuo c_${escapeHTML(nodoActual)}${escapeHTML(k)} = ${maxCap}. Se asigna etiqueta <strong>[${a_k}, ${escapeHTML(nodoActual)}]</strong>.`
                     });
 
                     if (k === sumidero) {
@@ -213,7 +243,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             etiquetas: JSON.parse(JSON.stringify(etiquetas)),
                             residuos: JSON.parse(JSON.stringify(c)),
                             nodoActual: r,
-                            mensaje: `<strong>Paso 4 (Retroceso):</strong> Vía muerta en nodo <strong>${nodoActual}</strong>. Se retrocede al nodo <strong>${r}</strong>.`
+                            mensaje: `<strong>Paso 4 (Retroceso):</strong> Vía muerta en nodo <strong>${escapeHTML(nodoActual)}</strong>. Se retrocede al nodo <strong>${escapeHTML(r)}</strong>.`
                         });
 
                         nodoActual = r;
@@ -249,7 +279,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 residuos: JSON.parse(JSON.stringify(c)),
                 rutaDestacada: rutaAvance,
                 flujoRuta: f_p,
-                mensaje: `<strong>Paso 5 (Actualización):</strong> Ruta ${numeroRuta} encontrada: <strong>${rutaAvance.join(' &rarr; ')}</strong> con flujo f_${numeroRuta} = ${f_p}. Capacidades residuales actualizadas.`
+                mensaje: `<strong>Paso 5 (Actualización):</strong> Ruta ${numeroRuta} encontrada: <strong>${rutaAvance.map(escapeHTML).join(' &rarr; ')}</strong> con flujo f_${numeroRuta} = ${f_p}. Capacidades residuales actualizadas.`
             });
 
             numeroRuta++;
@@ -289,15 +319,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (delta_ij > 0) {
                 cantidad = delta_ij;
-                direccionHTML = `<span class="badge-direction">${u} &rarr; ${v}</span>`;
+                direccionHTML = `<span class="badge-direction">${escapeHTML(u)} &rarr; ${escapeHTML(v)}</span>`;
             } else if (delta_ji > 0) {
                 cantidad = delta_ji;
-                direccionHTML = `<span class="badge-direction">${v} &rarr; ${u}</span>`;
+                direccionHTML = `<span class="badge-direction">${escapeHTML(v)} &rarr; ${escapeHTML(u)}</span>`;
             }
 
             html += `
                 <tr>
-                    <td><strong>(${u}, ${v})</strong></td>
+                    <td><strong>(${escapeHTML(u)}, ${escapeHTML(v)})</strong></td>
                     <td>(${C_ij}, ${C_ji}) &minus; (${c_ij}, ${c_ji}) = (${delta_ij}, ${delta_ji})</td>
                     <td><strong>${cantidad}</strong></td>
                     <td>${direccionHTML}</td>
@@ -419,6 +449,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let ultimosResiduosFinales = null;
 
     btnCalculate.addEventListener('click', () => {
+        invalidarCalculo();
         const fuente = inputFuente.value.trim().toUpperCase();
         const sumidero = inputSumidero.value.trim().toUpperCase();
 
@@ -433,7 +464,7 @@ document.addEventListener('DOMContentLoaded', () => {
             resultsPanel.style.display = 'none';
 
             let textoRutas = resultado.rutasDeAvance.map((r, i) => 
-                `<p><strong>Ruta N_${i + 1}:</strong> ${r.ruta.join(' &rarr; ')} | Flujo f_${i + 1} = <strong>${r.flujo}</strong></p>`
+                `<p><strong>Ruta N_${i + 1}:</strong> ${r.ruta.map(escapeHTML).join(' &rarr; ')} | Flujo f_${i + 1} = <strong>${r.flujo}</strong></p>`
             ).join('');
 
             flowRoutesOutput.innerHTML = textoRutas || '<p>No se encontraron rutas con flujo positivo.</p>';

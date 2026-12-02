@@ -23,6 +23,30 @@ document.addEventListener('DOMContentLoaded', () => {
         metricTotal: document.getElementById('metric-total-weight')
     };
 
+    function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, character => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[character]);
+    }
+
+    function invalidarCalculo() {
+        pasosAlgoritmo = [];
+        pasoActual = 0;
+        if (inputs.resultsPanel) inputs.resultsPanel.style.display = 'none';
+        if (inputs.controlsIter) inputs.controlsIter.style.display = 'none';
+        if (inputs.btnCalcular) {
+            inputs.btnCalcular.style.display = 'block';
+            inputs.btnCalcular.textContent = 'Iniciar Algoritmo';
+        }
+        if (inputs.mstOutput) inputs.mstOutput.innerHTML = '';
+        if (inputs.metricTotal) inputs.metricTotal.textContent = '0';
+        if (inputs.statusBox) inputs.statusBox.textContent = 'Red modificada. Inicia de nuevo el algoritmo.';
+    }
+
     inputs.btnAñadir.addEventListener('click', () => {
         const u = inputs.origen.value.trim().toUpperCase();
         const v = inputs.destino.value.trim().toUpperCase();
@@ -38,6 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
         listaEnlaces.push({ origen: u, destino: v, peso: peso, id: `e-${u}-${v}` });
         conjuntoNodos.add(u); 
         conjuntoNodos.add(v);
+        invalidarCalculo();
 
         inputs.origen.value = ''; inputs.destino.value = ''; inputs.peso.value = '';
         inputs.origen.focus();
@@ -51,16 +76,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if(confirm("¿Estás seguro de que deseas borrar toda la red?")) {
                 listaEnlaces = [];
                 conjuntoNodos.clear();
-                pasosAlgoritmo = [];
-                
+                invalidarCalculo();
                 actualizarLista();
-                document.getElementById('network-svg-container').innerHTML = '';
-                if(inputs.resultsPanel) inputs.resultsPanel.style.display = 'none';
-                if(inputs.controlsIter) inputs.controlsIter.style.display = 'none';
-                if(inputs.btnCalcular) {
-                    inputs.btnCalcular.style.display = 'block';
-                    inputs.btnCalcular.textContent = 'Iniciar Algoritmo';
-                }
+                document.getElementById('network-svg-container').textContent = '';
+                if(inputs.statusBox) inputs.statusBox.textContent = 'Red limpiada. Ingrese nuevos datos.';
             }
         });
     }
@@ -71,7 +90,9 @@ document.addEventListener('DOMContentLoaded', () => {
         listaEnlaces.forEach((enlace, index) => {
             const div = document.createElement('div');
             div.className = 'edge-item-log';
-            div.innerHTML = `<span>${enlace.origen} ➔ ${enlace.destino} (Costo: ${enlace.peso})</span>`;
+            const label = document.createElement('span');
+            label.textContent = `${enlace.origen} ➔ ${enlace.destino} (Costo: ${enlace.peso})`;
+            div.appendChild(label);
             
             const btn = document.createElement('button');
             btn.className = 'btn-small-danger'; 
@@ -80,6 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 listaEnlaces.splice(index, 1);
                 conjuntoNodos.clear();
                 listaEnlaces.forEach(e => { conjuntoNodos.add(e.origen); conjuntoNodos.add(e.destino); });
+                invalidarCalculo();
                 actualizarLista();
                 dibujarRedEstatica();
             };
@@ -103,7 +125,7 @@ document.addEventListener('DOMContentLoaded', () => {
             conectados: new Set(Ck),
             aristasMST: [...mstActual],
             aristaEvaluada: null,
-            mensaje: `<strong>Paso 0:</strong> Iniciamos en el nodo <strong>${nodos[0]}</strong>.`
+            mensaje: `<strong>Paso 0:</strong> Iniciamos en el nodo <strong>${escapeHTML(nodos[0])}</strong>.`
         });
 
         let iteracion = 1;
@@ -142,7 +164,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 aristasMST: [...mstActual],
                 aristaEvaluada: aristaMinima,
                 direccion: { de: nodoOrigenReal, a: nodoDestinoReal },
-                mensaje: `<strong>Iteración ${iteracion}:</strong> Conectamos <strong>${nodoOrigenReal} ➔ ${nodoDestinoReal}</strong> (Costo: ${pesoMinimo}).`
+                mensaje: `<strong>Iteración ${iteracion}:</strong> Conectamos <strong>${escapeHTML(nodoOrigenReal)} ➔ ${escapeHTML(nodoDestinoReal)}</strong> (Costo: ${pesoMinimo}).`
             });
             iteracion++;
         }
@@ -238,18 +260,18 @@ document.addEventListener('DOMContentLoaded', () => {
         d3.selectAll(".link-text").attr("fill", "#4a485c").attr("font-weight", "normal");
 
         paso.conectados.forEach(nodoId => {
-            d3.select(`#circle-${nodoId}`).attr("stroke", "#00f0ff").attr("stroke-width", 3)
+            d3.selectAll("circle").filter(d => d && d.id === nodoId).attr("stroke", "#00f0ff").attr("stroke-width", 3)
               .style("filter", "drop-shadow(0px 0px 8px rgba(0,240,255,0.6))");
         });
 
         paso.aristasMST.forEach(e => {
-            d3.select(`#line-${e.id}`).attr("stroke", "#00f0ff").attr("stroke-width", 4)
+            d3.selectAll(".link").filter(d => d && d.id === e.id).attr("stroke", "#00f0ff").attr("stroke-width", 4)
               .attr("marker-end", "url(#arrow-mst)");
-            d3.select(`#text-${e.id}`).attr("fill", "#00f0ff").attr("font-weight", "bold");
+            d3.selectAll(".link-text").filter(d => d && d.id === e.id).attr("fill", "#00f0ff").attr("font-weight", "bold");
         });
 
         if (paso.aristaEvaluada) {
-            let linea = d3.select(`#line-${paso.aristaEvaluada.id}`);
+            let linea = d3.selectAll(".link").filter(d => d && d.id === paso.aristaEvaluada.id);
             linea.attr("stroke", "#bd5bf7").attr("stroke-width", 5)
                  .attr("stroke-dasharray", "6,4")
                  .attr("marker-end", "url(#arrow-active)")
@@ -279,7 +301,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if(inputs.mstOutput) {
                     inputs.mstOutput.innerHTML = resultado.mstFinal.map(e => 
-                        `<span>Nodo <strong>${e.origen}</strong> ➔ Nodo <strong>${e.destino}</strong> (Costo: ${e.peso})</span><br>`
+                        `<span>Nodo <strong>${escapeHTML(e.origen)}</strong> ➔ Nodo <strong>${escapeHTML(e.destino)}</strong> (Costo: ${e.peso})</span><br>`
                     ).join('');
                 }
                 
@@ -288,10 +310,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 aplicarEstilosPaso(pasosAlgoritmo[pasoActual]);
-            } catch (err) { 
-                if(err.message.includes("Red desconectada") || err.message.includes("No hay nodos")) {
-                    alert(err.message); 
-                }
+            } catch (err) {
+                alert(err instanceof Error ? err.message : 'No se pudo calcular el árbol de mínima expansión.');
             }
         });
     }

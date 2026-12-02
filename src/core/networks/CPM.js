@@ -17,14 +17,19 @@ document.addEventListener('DOMContentLoaded', () => {
         metricSlack: document.getElementById('metric-total-slack')
     };
 
+    function invalidarResultados() {
+        inputs.resultsPanel.style.display = 'none';
+        document.getElementById('network-svg-container').innerHTML = '';
+    }
+
     // --- ACCIÓN: BOTÓN DE AÑADIR ACTIVIDAD ---
     inputs.btnAñadir.addEventListener('click', () => {
         const id = inputs.id.value.trim().toUpperCase();
-        const duracion = parseInt(inputs.duration.value);
+        const duracion = Number(inputs.duration.value);
         
         // Filtros básicos para evitar errores de usuario
         if (!id) return alert('Error: Ingrese un identificador válido.');
-        if (isNaN(duracion) || duracion < 0) return alert('Error: La duración debe ser mayor o igual a 0.');
+        if (!Number.isFinite(duracion) || duracion < 0) return alert('Error: La duración debe ser un número mayor o igual a 0.');
         if (listaActividades.some(a => a.id === id)) return alert('Error: Esta actividad ya existe.');
 
         // Convertimos el texto separado por comas en un arreglo limpio de predecesores
@@ -33,6 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Guardamos la información
         listaActividades.push({ id, duracion, predecesores });
+        invalidarResultados();
 
         // Limpiamos cajas de texto para la siguiente tarea
         inputs.id.value = ''; inputs.duration.value = ''; inputs.predecessors.value = '';
@@ -53,7 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
             item.className = 'activity-item activity-item-log';
 
             const textSpan = document.createElement('span');
-            textSpan.innerHTML = `• <strong>[${act.id}]</strong> | Duración: ${act.duracion} | Pred: [${cadenaPred}]`;
+            textSpan.textContent = `• [${act.id}] | Duración: ${act.duracion} | Pred: [${cadenaPred}]`;
             item.appendChild(textSpan);
 
             // Botón rojo para eliminar una tarea individual
@@ -63,6 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
             delBtn.style.marginLeft = '10px';
             delBtn.addEventListener('click', () => {
                 listaActividades = listaActividades.filter(a => a.id !== act.id);
+                invalidarResultados();
                 actualizarListaLateral();
             });
 
@@ -73,58 +80,77 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- MOTOR MATEMÁTICO DEL ALGORITMO CPM ---
     function procesarCalculoCPM(actividades) {
-        let nodos = actividades.map(a => ({ ...a, es: 0, ef: 0, ls: 0, lf: 0, holgura: 0, critical: false }));
-        let cambios = true, iteraciones = 0; const limite = nodos.length * 3;
+        const nodos = actividades.map(a => ({ ...a, es: 0, ef: 0, ls: 0, lf: 0, holgura: 0, critical: false }));
+        const nodoPorId = new Map(nodos.map(nodo => [nodo.id, nodo]));
+        const sucesores = new Map(nodos.map(nodo => [nodo.id, []]));
+        const predecesoresPorNodo = new Map();
+        const dependencias = new Map();
 
-        // 1. Cálculo de Ida (Tiempos tempranos ES y EF)
-        while (cambios) {
-            cambios = false; iteraciones++;
-            // Seguridad: Si alguien crea un bucle (A depende de B, B depende de A)
-            if (iteraciones > limite) throw new Error("Circuito infinito. Revisa que tus predecesores no hagan un bucle cerrado.");
+        nodos.forEach(act => {
+            const predecesores = [...new Set(act.predecesores)];
+            const desconocidos = predecesores.filter(id => !nodoPorId.has(id));
+            if (desconocidos.length > 0) {
+                throw new Error(`La actividad ${act.id} tiene predecesores inexistentes: ${desconocidos.join(', ')}.`);
+            }
+            predecesoresPorNodo.set(act.id, predecesores);
+            dependencias.set(act.id, predecesores.length);
+            predecesores.forEach(id => sucesores.get(id).push(act));
+        });
 
-            nodos.forEach(act => {
-                let maxEF = 0;
-                if (act.predecesores.length > 0) {
-                    const validos = nodos.filter(p => act.predecesores.includes(p.id));
-                    if (validos.length > 0) maxEF = Math.max(...validos.map(p => p.ef));
-                }
-                if (act.es !== maxEF) { act.es = maxEF; cambios = true; }
-                const nuevoEF = act.es + act.duracion;
-                if (act.ef !== nuevoEF) { act.ef = nuevoEF; cambios = true; }
+        const pendientes = nodos.filter(nodo => dependencias.get(nodo.id) === 0);
+        const ordenTopologico = [];
+        for (let siguiente = 0; siguiente < pendientes.length; siguiente++) {
+            const act = pendientes[siguiente];
+            const predecesores = predecesoresPorNodo.get(act.id);
+            act.es = Math.max(0, ...predecesores.map(id => nodoPorId.get(id).ef));
+            act.ef = act.es + act.duracion;
+            ordenTopologico.push(act);
+
+            sucesores.get(act.id).forEach(sucesor => {
+                dependencias.set(sucesor.id, dependencias.get(sucesor.id) - 1);
+                if (dependencias.get(sucesor.id) === 0) pendientes.push(sucesor);
             });
         }
 
-        const tiempoTotal = nodos.length > 0 ? Math.max(...nodos.map(a => a.ef)) : 0;
-
-        // 2. Cálculo de Regreso (Tiempos tardíos LS y LF)
-        nodos.forEach(act => { act.lf = tiempoTotal; act.ls = tiempoTotal - act.duracion; });
-
-        cambios = true; iteraciones = 0;
-        while (cambios) {
-            cambios = false; iteraciones++;
-            if (iteraciones > limite) break;
-
-            nodos.forEach(act => {
-                const sucesores = nodos.filter(s => s.predecesores.includes(act.id));
-                let minLS = tiempoTotal;
-                if (sucesores.length > 0) minLS = Math.min(...sucesores.map(s => s.ls));
-                
-                if (act.lf !== minLS) { act.lf = minLS; cambios = true; }
-                const nuevoLS = act.lf - act.duracion;
-                if (act.ls !== nuevoLS) { act.ls = nuevoLS; cambios = true; }
-            });
+        if (ordenTopologico.length !== nodos.length) {
+            throw new Error('Las dependencias contienen un ciclo. Revisa los predecesores.');
         }
 
-        // 3. Obtención de Holgura y Ruta Crítica
+        const tiempoTotal = Math.max(0, ...nodos.map(act => act.ef));
+        [...ordenTopologico].reverse().forEach(act => {
+            const siguientes = sucesores.get(act.id);
+            act.lf = siguientes.length > 0
+                ? Math.min(...siguientes.map(sucesor => sucesor.ls))
+                : tiempoTotal;
+            act.ls = act.lf - act.duracion;
+        });
+
         let holguraAcumulada = 0;
         nodos.forEach(act => {
-            act.holgura = act.lf - act.ef;
-            if (Math.abs(act.holgura) < 0.0001) act.holgura = 0;
-            if (act.holgura <= 0) { act.critical = true; act.holgura = 0; }
+            act.holgura = act.ls - act.es;
+            if (Math.abs(act.holgura) < 0.0001) {
+                act.holgura = 0;
+                act.critical = true;
+            }
             holguraAcumulada += act.holgura;
         });
 
-        return { nodos, tiempoTotal, holguraAcumulada };
+        const ultimoNodoCritico = nodos.find(act =>
+            act.critical &&
+            Math.abs(act.ef - tiempoTotal) < 0.0001 &&
+            sucesores.get(act.id).every(sucesor => !sucesor.critical)
+        );
+        const rutaCritica = [];
+        let actActual = ultimoNodoCritico;
+        while (actActual) {
+            rutaCritica.unshift(actActual.id);
+            const inicioActual = actActual.es;
+            actActual = predecesoresPorNodo.get(actActual.id)
+                .map(id => nodoPorId.get(id))
+                .find(predecesor => predecesor.critical && Math.abs(predecesor.ef - inicioActual) < 0.0001);
+        }
+
+        return { nodos, tiempoTotal, holguraAcumulada, rutaCritica };
     }
 
     // --- DIBUJADO GRÁFICO (D3.JS) - ZONA DE LAS SOLUCIONES VISUALES ---
@@ -236,10 +262,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (listaActividades.length === 0) return alert('Error: No hay actividades registradas.');
         
         try {
-            const { nodos, tiempoTotal, holguraAcumulada } = procesarCalculoCPM(listaActividades);
-            const secuenciaCritica = nodos.filter(n => n.critical).map(n => n.id).join(' ➔ ');
+            const { nodos, tiempoTotal, holguraAcumulada, rutaCritica } = procesarCalculoCPM(listaActividades);
+            const secuenciaCritica = rutaCritica.join(' ➔ ');
 
-            inputs.criticalOutput.innerHTML = `<p style="color: #00f0ff; font-weight: 700; margin: 0; font-size:1.15rem;">${secuenciaCritica || 'Ninguna'}</p>`;
+            const rutaOutput = document.createElement('p');
+            rutaOutput.style.cssText = 'color: #00f0ff; font-weight: 700; margin: 0; font-size:1.15rem;';
+            rutaOutput.textContent = secuenciaCritica || 'Ninguna';
+            inputs.criticalOutput.replaceChildren(rutaOutput);
             inputs.metricDuration.textContent = `${tiempoTotal} días`;
             inputs.metricSlack.textContent = `${holguraAcumulada} días`;
 

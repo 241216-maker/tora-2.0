@@ -14,14 +14,39 @@ document.addEventListener('DOMContentLoaded', () => { // Espera a que la página
         assignmentSummary: document.getElementById('assignment-summary') // Lista textual de rutas resueltas
     };
 
+    function leerValor(id, etiqueta) {
+        const input = document.getElementById(id);
+        const texto = input.value.trim();
+        const valor = Number(texto);
+        if (texto === '' || !Number.isFinite(valor) || valor < 0) {
+            throw new Error(`Completa ${etiqueta} con valores numéricos iguales o mayores que cero.`);
+        }
+        return valor;
+    }
+
+    function invalidarResultados() {
+        inputs.resultsPanel.style.display = 'none';
+        inputs.costOutput.textContent = '—';
+    }
+
+    inputs.matrixContainer.addEventListener('input', invalidarResultados);
+    inputs.numOrigins.addEventListener('input', invalidarResultados);
+    inputs.numDests.addEventListener('input', invalidarResultados);
+
     // =========================================================================
     // GENERADOR DINÁMICO DE LA MATRIZ DE TRANSPORTE
     // =========================================================================
     inputs.btnGenerate.addEventListener('click', () => { // Evento que se dispara al hacer clic en "Generar Matriz"
-        const rows = parseInt(inputs.numOrigins.value); // Obtiene el número de orígenes deseados por el usuario
-        const cols = parseInt(inputs.numDests.value); // Obtiene el número de destinos deseados
+        const rows = Number(inputs.numOrigins.value); // Obtiene el número de orígenes deseados por el usuario
+        const cols = Number(inputs.numDests.value); // Obtiene el número de destinos deseados
 
-        if (rows < 1 || cols < 1) return alert('Debes tener al menos 1 origen y 1 destino.'); // Validación de seguridad
+        invalidarResultados();
+        inputs.btnCalculate.style.display = 'none';
+        if (!Number.isInteger(rows) || !Number.isInteger(cols) ||
+            rows < 1 || rows > 10 || cols < 1 || cols > 10) {
+            inputs.matrixContainer.textContent = 'Indica entre 1 y 10 orígenes y destinos.';
+            return alert('Indica entre 1 y 10 orígenes y destinos.');
+        }
 
         let tableHTML = '<table class="cost-matrix"><thead><tr><th>Orígenes \\ Destinos</th>'; // Inicia la construcción de la cadena HTML de la tabla
         
@@ -56,8 +81,16 @@ document.addEventListener('DOMContentLoaded', () => { // Espera a que la página
     // ALGORITMO: MÉTODO DEL COSTO MÍNIMO (MCM)
     // =========================================================================
     inputs.btnCalculate.addEventListener('click', () => { // Evento que inicia el procesamiento analítico de los datos
-        const rows = parseInt(inputs.numOrigins.value); // Lee la cantidad de filas actuales
-        const cols = parseInt(inputs.numDests.value); // Lee la cantidad de columnas actuales
+        const rows = Number(inputs.numOrigins.value); // Lee la cantidad de filas actuales
+        const cols = Number(inputs.numDests.value); // Lee la cantidad de columnas actuales
+        invalidarResultados();
+        if (!Number.isInteger(rows) || !Number.isInteger(cols) ||
+            rows < 1 || rows > 10 || cols < 1 || cols > 10 ||
+            inputs.matrixContainer.querySelectorAll('.cell-cost').length !== rows * cols ||
+            inputs.matrixContainer.querySelectorAll('.cell-supply').length !== rows ||
+            inputs.matrixContainer.querySelectorAll('.cell-demand').length !== cols) {
+            return alert('Genera la matriz con dimensiones válidas antes de calcular.');
+        }
 
         let costs = []; // Matriz bidimensional para almacenar los costos unitarios de transporte
         let supply = []; // Arreglo para almacenar la oferta disponible en cada origen
@@ -68,17 +101,17 @@ document.addEventListener('DOMContentLoaded', () => { // Espera a que la página
             for (let i = 0; i < rows; i++) {
                 let rowCosts = [];
                 for (let j = 0; j < cols; j++) {
-                    const cVal = parseFloat(document.getElementById(`cost-${i}-${j}`).value) || 0; // Lee el costo, asume 0 si está vacío
+                    const cVal = leerValor(`cost-${i}-${j}`, 'todos los costos'); // Lee el costo unitario
                     rowCosts.push({ cost: cVal, r: i, c: j }); // Empaqueta el costo junto a sus coordenadas originales
                 }
                 costs.push(rowCosts); // Añade la fila a la matriz general de costos
-                supply.push(parseFloat(document.getElementById(`sup-${i}`).value) || 0); // Captura la oferta de la fila i
+                supply.push(leerValor(`sup-${i}`, 'todas las ofertas')); // Captura la oferta de la fila i
             }
             for (let j = 0; j < cols; j++) {
-                demand.push(parseFloat(document.getElementById(`dem-${j}`).value) || 0); // Captura la demanda de la columna j
+                demand.push(leerValor(`dem-${j}`, 'todas las demandas')); // Captura la demanda de la columna j
             }
-        } catch (e) {
-            return alert('Error al leer la matriz. Asegúrate de generar la tabla y llenar los datos.'); // Atrapa errores de lectura DOM
+        } catch (error) {
+            return alert(error.message);
         }
 
         const initialSupply = [...supply];
@@ -89,7 +122,10 @@ document.addEventListener('DOMContentLoaded', () => { // Espera a que la página
         let totalDemand = demand.reduce((a, b) => a + b, 0); // Suma todos los elementos del arreglo de demandas
 
         let isBalanced = true; // Bandera para indicar a la interfaz si el problema ingresado era ideal
-        if (totalSupply !== totalDemand) { // Si existe discrepancia, alerta al usuario y aborta para mantener rigor académico
+        if (!Number.isFinite(totalSupply) || !Number.isFinite(totalDemand) || totalSupply <= 0 || totalDemand <= 0) {
+            return alert('La oferta y la demanda totales deben ser mayores que cero.');
+        }
+        if (Math.abs(totalSupply - totalDemand) > 1e-9) { // Si existe discrepancia, alerta al usuario y aborta para mantener rigor académico
             return alert(`Problema No Balanceado.\nOferta Total: ${totalSupply}\nDemanda Total: ${totalDemand}\n\nPor favor, balancea manualmente agregando un origen o destino ficticio con costo 0 antes de calcular.`);
         }
         inputs.metricBalance.textContent = isBalanced ? "Balanceado" : "Ficticio Añadido"; // Muestra el estatus en el panel de métricas

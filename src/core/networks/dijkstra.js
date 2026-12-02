@@ -79,6 +79,26 @@ document.addEventListener('DOMContentLoaded', () => {
         return `N_${index + 1}`;
     }
 
+    function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, character => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[character]);
+    }
+
+    function invalidarResultados() {
+        DOM.resultsPanel.style.display = 'none';
+        DOM.totalCostSpan.textContent = '0';
+        DOM.pathSummaryBox.textContent = '';
+        DOM.tableHeader.textContent = '';
+        DOM.tableBody.textContent = '';
+        DOM.iterationsDetailContainer.textContent = '';
+        DOM.svgContainer.textContent = '';
+    }
+
     function updateUnit() {
         if (!DOM.weightTypeSelect) return;
         const val = DOM.weightTypeSelect.value;
@@ -101,6 +121,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (DOM.btnGenerateMatrix) {
         DOM.btnGenerateMatrix.addEventListener('click', () => {
+            invalidarResultados();
             numNodes = parseInt(DOM.nodeCountInput.value);
 
             if (isNaN(numNodes) || numNodes < 2 || numNodes > 15) {
@@ -124,13 +145,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (DOM.weightTypeSelect) {
         DOM.weightTypeSelect.addEventListener('change', () => {
             updateUnit();
-            if (numNodes > 0) {
-                generateMatrixUI();
-            }
+            invalidarResultados();
+            const heading = DOM.matrixWrapper.querySelector('thead th');
+            if (heading) heading.textContent = `De \\ A (${currentUnit})`;
         });
     }
 
     function loadPresetData(startNodeIdx = 0, defaultEndNodeIdx = 4) {
+        invalidarResultados();
         updateUnit();
         const weightType = DOM.weightTypeSelect ? DOM.weightTypeSelect.value : 'distancia';
         numNodes = PRESET_EXAMPLE.nodes.length;
@@ -173,7 +195,7 @@ document.addEventListener('DOMContentLoaded', () => {
             html += `
                 <div class="form-group">
                     <label class="group-label">Etiqueta Nodo ${i + 1}:</label>
-                    <input type="text" class="form-select node-name-input" data-index="${i}" value="${getNodeName(i)}" placeholder="Ej. N_${i+1}">
+                    <input type="text" class="form-select node-name-input" data-index="${i}" value="${escapeHTML(getNodeName(i))}" placeholder="Ej. N_${i+1}">
                 </div>
             `;
         }
@@ -185,6 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 nodeCustomNames[idx] = e.target.value;
                 updateSelectDropdowns();
                 updateMatrixHeaders();
+                invalidarResultados();
             });
         });
     }
@@ -192,12 +215,12 @@ document.addEventListener('DOMContentLoaded', () => {
     function generateMatrixUI() {
         let tableHTML = `<table class="matrix-table"><thead><tr><th>De \\ A (${currentUnit})</th>`;
         for (let i = 0; i < numNodes; i++) {
-            tableHTML += `<th id="header-col-${i}">${getNodeName(i)}</th>`;
+            tableHTML += `<th id="header-col-${i}">${escapeHTML(getNodeName(i))}</th>`;
         }
         tableHTML += '</tr></thead><tbody>';
 
         for (let i = 0; i < numNodes; i++) {
-            tableHTML += `<tr><th id="header-row-${i}">${getNodeName(i)}</th>`;
+            tableHTML += `<tr><th id="header-row-${i}">${escapeHTML(getNodeName(i))}</th>`;
             for (let j = 0; j < numNodes; j++) {
                 if (i === j) {
                     tableHTML += `<td><input type="text" class="matrix-input" disabled value="0"></td>`;
@@ -374,7 +397,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function buildSummaryTable(iterations) {
         DOM.tableHeader.innerHTML = '<th>Iteración (Nodo permanente)</th>';
         for (let i = 0; i < numNodes; i++) {
-            DOM.tableHeader.innerHTML += `<th>${getNodeName(i)}</th>`;
+            DOM.tableHeader.innerHTML += `<th>${escapeHTML(getNodeName(i))}</th>`;
         }
 
         DOM.tableBody.innerHTML = '';
@@ -383,7 +406,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const tr = document.createElement('tr');
 
             const tdIter = document.createElement('td');
-            tdIter.innerHTML = `<strong>Paso ${iter.number} (${getNodeName(iter.selectedNode)})</strong>`;
+            tdIter.innerHTML = `<strong>Paso ${iter.number} (${escapeHTML(getNodeName(iter.selectedNode))})</strong>`;
             tr.appendChild(tdIter);
 
             iter.labels.forEach((label) => {
@@ -397,7 +420,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const distText = label.dist === Infinity ? '∞' : label.dist;
                 const predText = label.pred === null ? '-' : getNodeName(label.pred);
-                const cellContent = `[${distText}, ${predText}]`;
+                const cellContent = `[${distText}, ${escapeHTML(predText)}]`;
 
                 if (label.state === 'new-permanent') {
                     td.innerHTML = `<span class="label-new-perm">${cellContent}</span>`;
@@ -431,7 +454,7 @@ document.addEventListener('DOMContentLoaded', () => {
             header.className = 'iteration-card-header';
             header.innerHTML = `
                 <span class="iteration-badge">Iteración ${iter.number}</span>
-                <span class="iteration-selected-tag">Nodo permanente: <strong>${getNodeName(iter.selectedNode)}</strong> — etiqueta [${selDistText}, ${selPredText}]</span>
+                <span class="iteration-selected-tag">Nodo permanente: <strong>${escapeHTML(getNodeName(iter.selectedNode))}</strong> — etiqueta [${selDistText}, ${escapeHTML(selPredText)}]</span>
             `;
             card.appendChild(header);
 
@@ -440,18 +463,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
             let text = '';
             if (iter.number === 1) {
-                text += `Se inicia fijando el nodo de origen <strong>${getNodeName(start)}</strong> con la etiqueta permanente <strong>[0, -]</strong>. `;
+                text += `Se inicia fijando el nodo de origen <strong>${escapeHTML(getNodeName(start))}</strong> con la etiqueta permanente <strong>[0, -]</strong>. `;
             } else {
-                text += `El nodo <strong>${getNodeName(iter.selectedNode)}</strong> posee la menor distancia acumulada entre las etiquetas temporales y pasa a ser <strong>permanente</strong>. `;
+                text += `El nodo <strong>${escapeHTML(getNodeName(iter.selectedNode))}</strong> posee la menor distancia acumulada entre las etiquetas temporales y pasa a ser <strong>permanente</strong>. `;
             }
 
             if (iter.relaxedNodes.length > 0) {
                 const list = iter.relaxedNodes.map(r => {
                     return r.wasNew
-                        ? `${getNodeName(r.node)} (nueva etiqueta temporal = [${r.newDist} ${currentUnit}, ${getNodeName(iter.selectedNode)}])`
-                        : `${getNodeName(r.node)} (actualizada a ${r.newDist} ${currentUnit})`;
+                        ? `${escapeHTML(getNodeName(r.node))} (nueva etiqueta temporal = [${r.newDist} ${currentUnit}, ${escapeHTML(getNodeName(iter.selectedNode))}])`
+                        : `${escapeHTML(getNodeName(r.node))} (actualizada a ${r.newDist} ${currentUnit})`;
                 }).join('; ');
-                text += `Evaluación de arcos desde ${getNodeName(iter.selectedNode)}: ${list}.`;
+                text += `Evaluación de arcos desde ${escapeHTML(getNodeName(iter.selectedNode))}: ${list}.`;
             } else {
                 text += `No existen arcos hacia nodos temporales por actualizar.`;
             }
@@ -481,8 +504,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 tr.className = rowClass;
                 tr.innerHTML = `
-                    <td><strong>${getNodeName(label.node)}</strong></td>
-                    <td>[${distText}, ${predText}]</td>
+                    <td><strong>${escapeHTML(getNodeName(label.node))}</strong></td>
+                    <td>[${distText}, ${escapeHTML(predText)}]</td>
                     <td>${statusHTML}</td>
                 `;
                 tbody.appendChild(tr);
@@ -501,7 +524,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         let forwardChain = result.path.map(n => `
-            <span class="path-chain-node">${getNodeName(n)}</span>
+            <span class="path-chain-node">${escapeHTML(getNodeName(n))}</span>
         `).join('<span class="path-chain-arrow">→</span>');
 
         let backwardParts = [];
@@ -509,7 +532,7 @@ document.addEventListener('DOMContentLoaded', () => {
         while (curr !== null) {
             const info = result.finalLabels[curr];
             const predText = info.pred === null ? '-' : getNodeName(info.pred);
-            backwardParts.push(`(${getNodeName(curr)}) → [${info.dist}, ${predText}]`);
+            backwardParts.push(`(${escapeHTML(getNodeName(curr))}) → [${info.dist}, ${escapeHTML(predText)}]`);
             curr = info.pred;
         }
         const backwardTrace = backwardParts.join(' → ');
@@ -520,7 +543,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${backwardTrace}
             </div>
             <div class="path-chain mt-15">${forwardChain}</div>
-            <div class="mt-10" style="font-size: 1.05rem;">Ruta Óptima: <strong>${result.path.map(getNodeName).join(' → ')}</strong> con un total de 
+            <div class="mt-10" style="font-size: 1.05rem;">Ruta Óptima: <strong>${result.path.map(node => escapeHTML(getNodeName(node))).join(' → ')}</strong> con un total de
             <strong>${result.totalDistance} ${currentUnit}</strong>.</div>
         `;
     }
@@ -686,7 +709,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (DOM.btnCalculate) {
         DOM.btnCalculate.addEventListener('click', () => {
+            invalidarResultados();
             try {
+                const requestedNodeCount = Number(DOM.nodeCountInput.value);
+                if (!Number.isInteger(requestedNodeCount) || requestedNodeCount < 2 || requestedNodeCount > 15 ||
+                    requestedNodeCount !== numNodes) {
+                    showError('La cantidad de nodos cambió. Genera nuevamente la matriz antes de calcular.');
+                    return;
+                }
                 updateUnit();
                 extractMatrix();
                 const startNode = parseInt(DOM.startNodeSelect.value);
@@ -724,6 +754,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (DOM.btnResetAll) {
         DOM.btnResetAll.addEventListener('click', () => {
+            invalidarResultados();
             if (DOM.nodeCountInput) DOM.nodeCountInput.value = '5';
             DOM.matrixSection.style.display = 'none';
             DOM.executionSection.style.display = 'none';
@@ -733,6 +764,11 @@ document.addEventListener('DOMContentLoaded', () => {
             numNodes = 0;
         });
     }
+
+    DOM.matrixWrapper.addEventListener('input', invalidarResultados);
+    DOM.nodeCountInput.addEventListener('input', invalidarResultados);
+    DOM.startNodeSelect.addEventListener('change', invalidarResultados);
+    DOM.endNodeSelect.addEventListener('change', invalidarResultados);
 
     if (DOM.btnCloseModal) {
         DOM.btnCloseModal.addEventListener('click', () => {

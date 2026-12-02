@@ -56,7 +56,7 @@
 
     <!-- Barra Superior -->
     <nav class="max-w-7xl mx-auto mb-8 flex flex-col md:flex-row justify-between items-center gap-4">
-        <a href="index.html" class="text-cyan-400 hover:text-cyan-300 flex items-center gap-2 transition-colors font-semibold">
+        <a href="../../index.html" class="text-cyan-400 hover:text-cyan-300 flex items-center gap-2 transition-colors font-semibold">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
             Volver al Menú Principal
         </a>
@@ -139,12 +139,49 @@
     <script>
         let filas = 0;
         let cols = 0;
+        const matrizContainer = document.getElementById('matriz-container');
+        const panelResultadosActual = document.getElementById('panel-resultados');
+        const panelRutasActual = document.getElementById('panel-rutas');
+        const costoTotalActual = document.getElementById('costo-total');
+
+        matrizContainer.addEventListener('input', invalidarResultados);
+        document.getElementById('num-filas').addEventListener('input', invalidarResultados);
+        document.getElementById('num-cols').addEventListener('input', invalidarResultados);
+
+        function invalidarResultados() {
+            panelResultadosActual.classList.add('hidden');
+            panelRutasActual.classList.add('hidden');
+            costoTotalActual.textContent = '—';
+            document.getElementById('rutas-container').textContent = '';
+            matrizContainer.querySelectorAll('[id^="asig-"]').forEach(span => {
+                span.textContent = '';
+                span.classList.add('hidden');
+            });
+            matrizContainer.querySelectorAll('.bg-fuchsia-900\\/20').forEach(cell => {
+                cell.classList.remove('bg-fuchsia-900/20');
+            });
+        }
 
         function generarTabla() {
-            filas = parseInt(document.getElementById('num-filas').value);
-            cols = parseInt(document.getElementById('num-cols').value);
+            invalidarResultados();
+            const filasSeleccionadas = Number(document.getElementById('num-filas').value);
+            const columnasSeleccionadas = Number(document.getElementById('num-cols').value);
             const container = document.getElementById('matriz-container');
-            
+            document.getElementById('panel-resultados').classList.add('hidden');
+            document.getElementById('panel-rutas').classList.add('hidden');
+
+            if (!Number.isInteger(filasSeleccionadas) || !Number.isInteger(columnasSeleccionadas) ||
+                filasSeleccionadas < 1 || filasSeleccionadas > 10 ||
+                columnasSeleccionadas < 1 || columnasSeleccionadas > 10) {
+                filas = 0;
+                cols = 0;
+                container.textContent = 'Indica entre 1 y 10 orígenes y destinos.';
+                alert('Indica entre 1 y 10 orígenes y destinos.');
+                return;
+            }
+
+            filas = filasSeleccionadas;
+            cols = columnasSeleccionadas;
             let html = '<table class="w-full border-collapse border border-[#2d2252] text-sm min-w-max">';
             
             html += '<thead><tr><th class="border border-[#2d2252] p-3 bg-[#1f163b] text-slate-300">O \\ D</th>';
@@ -183,12 +220,22 @@
             html += '</tbody></table>';
 
             container.innerHTML = html;
-            document.getElementById('panel-resultados').classList.add('hidden');
-            document.getElementById('panel-rutas').classList.add('hidden');
         }
 
         function resolverVogel() {
+            invalidarResultados();
             if (filas === 0 || cols === 0) return alert('Genera la tabla primero.');
+            const filasSeleccionadas = Number(document.getElementById('num-filas').value);
+            const columnasSeleccionadas = Number(document.getElementById('num-cols').value);
+            const panelResultados = document.getElementById('panel-resultados');
+            const panelRutas = document.getElementById('panel-rutas');
+            const estadoBalance = document.getElementById('estado-balance');
+            panelResultados.classList.add('hidden');
+            panelRutas.classList.add('hidden');
+            document.getElementById('costo-total').textContent = '—';
+            if (filasSeleccionadas !== filas || columnasSeleccionadas !== cols) {
+                return alert('Genera de nuevo la tabla con las dimensiones seleccionadas.');
+            }
 
             let costos = [];
             let oferta = [];
@@ -199,7 +246,15 @@
             for (let i = 0; i < filas; i++) {
                 let fCostos = [];
                 for (let j = 0; j < cols; j++) {
-                    fCostos.push(parseFloat(document.getElementById(`c-${i}-${j}`).value) || 0);
+                    const input = document.getElementById(`c-${i}-${j}`);
+                    const texto = input.value.trim();
+                    const costo = Number(texto);
+                    if (texto === '' || !Number.isFinite(costo) || costo < 0) {
+                        alert('Completa todos los costos con valores numéricos iguales o mayores que cero.');
+                        input.focus();
+                        return;
+                    }
+                    fCostos.push(costo);
                     
                     let span = document.getElementById(`asig-${i}-${j}`);
                     span.innerText = "";
@@ -211,25 +266,44 @@
 
             let sumaOferta = 0;
             for (let i = 0; i < filas; i++) {
-                let v = parseFloat(document.getElementById(`of-${i}`).value) || 0;
+                const input = document.getElementById(`of-${i}`);
+                const texto = input.value.trim();
+                const v = Number(texto);
+                if (texto === '' || !Number.isFinite(v) || v < 0) {
+                    alert('Completa todas las ofertas con valores numéricos iguales o mayores que cero.');
+                    input.focus();
+                    return;
+                }
                 oferta.push(v);
                 sumaOferta += v;
             }
 
             let sumaDemanda = 0;
             for (let j = 0; j < cols; j++) {
-                let v = parseFloat(document.getElementById(`dem-${j}`).value) || 0;
+                const input = document.getElementById(`dem-${j}`);
+                const texto = input.value.trim();
+                const v = Number(texto);
+                if (texto === '' || !Number.isFinite(v) || v < 0) {
+                    alert('Completa todas las demandas con valores numéricos iguales o mayores que cero.');
+                    input.focus();
+                    return;
+                }
                 demanda.push(v);
                 sumaDemanda += v;
             }
 
             // Validar Balanceo
-            let estadoBalance = document.getElementById('estado-balance');
-            if (sumaOferta !== sumaDemanda) {
-                estadoBalance.innerHTML = `<span class="text-red-400">⚠️ Problema no balanceado (Of: ${sumaOferta} | Dem: ${sumaDemanda}). Calculando factible parcial.</span>`;
-            } else {
-                estadoBalance.innerHTML = `<span class="text-green-400">✓ Problema balanceado perfectamente.</span>`;
+            if (!Number.isFinite(sumaOferta) || !Number.isFinite(sumaDemanda) || sumaOferta <= 0 || sumaDemanda <= 0) {
+                estadoBalance.innerHTML = '<span class="text-red-400">La oferta y la demanda totales deben ser mayores que cero.</span>';
+                panelResultados.classList.remove('hidden');
+                return;
             }
+            if (Math.abs(sumaOferta - sumaDemanda) > 1e-9) {
+                estadoBalance.innerHTML = `<span class="text-red-400">Problema no balanceado (oferta: ${sumaOferta} | demanda: ${sumaDemanda}). Corrige los totales antes de calcular.</span>`;
+                panelResultados.classList.remove('hidden');
+                return;
+            }
+            estadoBalance.innerHTML = '<span class="text-green-400">✓ Problema balanceado perfectamente.</span>';
 
             // --- LÓGICA VOGEL ---
             let filasActivas = new Array(filas).fill(true);
@@ -324,6 +398,8 @@
 
                 oferta[fElegida] -= cantidad;
                 demanda[cElegida] -= cantidad;
+                if (Math.abs(oferta[fElegida]) <= 1e-9) oferta[fElegida] = 0;
+                if (Math.abs(demanda[cElegida]) <= 1e-9) demanda[cElegida] = 0;
 
                 // Tachar fila o columna agotada
                 if (oferta[fElegida] === 0 && demanda[cElegida] === 0) {
@@ -356,8 +432,8 @@
 
             document.getElementById('rutas-container').innerHTML = rutasHtml;
             document.getElementById('costo-total').innerText = costoTotal;
-            document.getElementById('panel-resultados').classList.remove('hidden');
-            document.getElementById('panel-rutas').classList.remove('hidden');
+            panelResultados.classList.remove('hidden');
+            panelRutas.classList.remove('hidden');
         }
 
         window.onload = generarTabla;

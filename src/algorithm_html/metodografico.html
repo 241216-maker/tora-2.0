@@ -59,7 +59,7 @@
 
     <!-- Barra Superior -->
     <nav class="max-w-7xl mx-auto mb-8 flex flex-col md:flex-row justify-between items-center gap-4">
-        <a href="index.html" class="text-cyan-400 hover:text-cyan-300 flex items-center gap-2 transition-colors font-semibold">
+        <a href="../../index.html" class="text-cyan-400 hover:text-cyan-300 flex items-center gap-2 transition-colors font-semibold">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
             Volver al Menú Principal
         </a>
@@ -147,6 +147,22 @@
             agregarRestriccion(3, 1, '<=', 24);
         };
 
+        document.getElementById('tipo-opt').addEventListener('change', invalidarGrafico);
+        document.getElementById('z-x1').addEventListener('input', invalidarGrafico);
+        document.getElementById('z-x2').addEventListener('input', invalidarGrafico);
+        document.getElementById('restricciones-container').addEventListener('input', invalidarGrafico);
+        document.getElementById('restricciones-container').addEventListener('change', invalidarGrafico);
+
+        function invalidarGrafico() {
+            document.getElementById('panel-resultados').classList.add('hidden');
+            document.getElementById('texto-resultado').textContent = '';
+            document.getElementById('valor-z').textContent = '—';
+            if (chartInstance) {
+                chartInstance.destroy();
+                chartInstance = null;
+            }
+        }
+
         function agregarRestriccion(x1 = 1, x2 = 1, op = '<=', rhs = 10) {
             contadorRestricciones++;
             const id = contadorRestricciones;
@@ -170,117 +186,179 @@
                 </button>
             `;
             container.appendChild(div);
+            invalidarGrafico();
         }
 
         function eliminarRestriccion(id) {
-            document.getElementById(`rest-${id}`).remove();
+            const restriccion = document.getElementById(`rest-${id}`);
+            if (restriccion) {
+                restriccion.remove();
+                invalidarGrafico();
+            }
         }
 
         function resolverGrafico() {
-            // Leer FO
+            invalidarGrafico();
             const tipo = document.getElementById('tipo-opt').value;
-            const c1 = parseFloat(document.getElementById('z-x1').value) || 0;
-            const c2 = parseFloat(document.getElementById('z-x2').value) || 0;
-
-            // Leer Restricciones
+            let c1;
+            let c2;
             const restricciones = [];
-            const nodos = document.getElementById('restricciones-container').children;
-            
-            let maxEscala = 10; // Para el gráfico
 
-            for (let nodo of nodos) {
-                const id = nodo.id.split('-')[1];
-                const a1 = parseFloat(document.getElementById(`r${id}-x1`).value) || 0;
-                const a2 = parseFloat(document.getElementById(`r${id}-x2`).value) || 0;
-                const op = document.getElementById(`r${id}-op`).value;
-                const b = parseFloat(document.getElementById(`r${id}-rhs`).value) || 0;
-                
-                restricciones.push({ a1, a2, op, b });
-
-                // Calcular escala aproximada para el gráfico
-                if(a1 > 0) maxEscala = Math.max(maxEscala, b/a1);
-                if(a2 > 0) maxEscala = Math.max(maxEscala, b/a2);
-            }
-
-            // Añadir no negatividad
-            restricciones.push({ a1: 1, a2: 0, op: '>=', b: 0 });
-            restricciones.push({ a1: 0, a2: 1, op: '>=', b: 0 });
-
-            // Encontrar intersecciones (vértices candidatos)
-            let puntosCandidatos = [];
-            for (let i = 0; i < restricciones.length; i++) {
-                for (let j = i + 1; j < restricciones.length; j++) {
-                    const r1 = restricciones[i];
-                    const r2 = restricciones[j];
-                    
-                    // Resolver sistema de ecuaciones 2x2 (Determinante)
-                    const det = (r1.a1 * r2.a2) - (r2.a1 * r1.a2);
-                    if (det !== 0) {
-                        let x1 = ((r1.b * r2.a2) - (r2.b * r1.a2)) / det;
-                        let x2 = ((r1.a1 * r2.b) - (r2.a1 * r1.b)) / det;
-                        
-                        // Redondear para evitar problemas de flotantes
-                        x1 = Math.round(x1 * 1000) / 1000;
-                        x2 = Math.round(x2 * 1000) / 1000;
-                        
-                        puntosCandidatos.push({ x: x1, y: x2 });
-                    }
+            try {
+                c1 = leerNumero('z-x1');
+                c2 = leerNumero('z-x2');
+                for (const nodo of document.getElementById('restricciones-container').children) {
+                    const id = nodo.id.split('-')[1];
+                    restricciones.push({
+                        a1: leerNumero(`r${id}-x1`),
+                        a2: leerNumero(`r${id}-x2`),
+                        op: document.getElementById(`r${id}-op`).value,
+                        b: leerNumero(`r${id}-rhs`)
+                    });
                 }
-            }
-
-            // Filtrar puntos factibles
-            let puntosFactibles = puntosCandidatos.filter(p => {
-                for (let r of restricciones) {
-                    let val = (r.a1 * p.x) + (r.a2 * p.y);
-                    val = Math.round(val * 1000) / 1000; // Tolerancia
-                    if (r.op === '<=' && val > r.b + 0.001) return false;
-                    if (r.op === '>=' && val < r.b - 0.001) return false;
-                }
-                return true;
-            });
-
-            // Eliminar duplicados
-            puntosFactibles = puntosFactibles.filter((p, index, self) =>
-                index === self.findIndex((t) => (t.x === p.x && t.y === p.y))
-            );
-
-            if (puntosFactibles.length === 0) {
-                alert("El problema no tiene región factible.");
+            } catch (error) {
+                alert(error.message);
                 return;
             }
 
-            // Evaluar Z en puntos factibles
-            let optimo = puntosFactibles[0];
-            let zOptimo = (c1 * optimo.x) + (c2 * optimo.y);
+            const restriccionesConNoNegatividad = [
+                ...restricciones,
+                { a1: 1, a2: 0, op: '>=', b: 0 },
+                { a1: 0, a2: 1, op: '>=', b: 0 }
+            ];
+            const puntosCandidatos = [];
 
-            puntosFactibles.forEach(p => {
-                let z = (c1 * p.x) + (c2 * p.y);
-                p.z = z;
-                
-                if (tipo === 'max' && z > zOptimo) {
-                    zOptimo = z;
-                    optimo = p;
-                } else if (tipo === 'min' && z < zOptimo) {
-                    zOptimo = z;
-                    optimo = p;
+            for (let i = 0; i < restriccionesConNoNegatividad.length; i++) {
+                for (let j = i + 1; j < restriccionesConNoNegatividad.length; j++) {
+                    const primera = restriccionesConNoNegatividad[i];
+                    const segunda = restriccionesConNoNegatividad[j];
+                    const determinante = primera.a1 * segunda.a2 - segunda.a1 * primera.a2;
+                    const escala = Math.max(
+                        1,
+                        Math.abs(primera.a1 * segunda.a2),
+                        Math.abs(segunda.a1 * primera.a2)
+                    );
+                    if (Math.abs(determinante) <= 1e-12 * escala) continue;
+
+                    const x = (primera.b * segunda.a2 - segunda.b * primera.a2) / determinante;
+                    const y = (primera.a1 * segunda.b - segunda.a1 * primera.b) / determinante;
+                    if (Number.isFinite(x) && Number.isFinite(y)) puntosCandidatos.push({ x, y });
                 }
-            });
+            }
 
-            // Mostrar Resultados
-            document.getElementById('valor-z').innerText = zOptimo.toFixed(2);
+            const puntosFactibles = [];
+            for (const punto of puntosCandidatos) {
+                const tolerancia = 1e-8 * Math.max(1, Math.abs(punto.x), Math.abs(punto.y));
+                if (punto.x < -tolerancia || punto.y < -tolerancia) continue;
+                punto.x = Math.max(0, punto.x);
+                punto.y = Math.max(0, punto.y);
+
+                const factible = restriccionesConNoNegatividad.every(restriccion => {
+                    const valor = restriccion.a1 * punto.x + restriccion.a2 * punto.y;
+                    const margen = 1e-8 * Math.max(1, Math.abs(valor), Math.abs(restriccion.b));
+                    return restriccion.op === '<='
+                        ? valor <= restriccion.b + margen
+                        : valor >= restriccion.b - margen;
+                });
+                if (factible && !puntosFactibles.some(actual =>
+                    Math.abs(actual.x - punto.x) <= tolerancia &&
+                    Math.abs(actual.y - punto.y) <= tolerancia
+                )) {
+                    puntosFactibles.push(punto);
+                }
+            }
+
+            if (puntosFactibles.length === 0) {
+                alert('El problema no tiene región factible.');
+                return;
+            }
+
+            if (esObjetivoNoAcotado(tipo, c1, c2, restriccionesConNoNegatividad)) {
+                alert('La función objetivo no tiene un óptimo finito: la región factible permite mejorarla indefinidamente.');
+                return;
+            }
+
+            let optimo = null;
+            let zOptimo = tipo === 'max' ? -Infinity : Infinity;
+            for (const punto of puntosFactibles) {
+                const z = c1 * punto.x + c2 * punto.y;
+                if (!Number.isFinite(z)) {
+                    alert('El valor de la función objetivo excede el rango numérico permitido.');
+                    return;
+                }
+                if ((tipo === 'max' && z > zOptimo) || (tipo === 'min' && z < zOptimo)) {
+                    zOptimo = z;
+                    optimo = punto;
+                }
+            }
+
+            const escalaGrafico = Math.max(10, ...puntosFactibles.flatMap(punto => [punto.x, punto.y])) * 1.2;
+            document.getElementById('valor-z').textContent = zOptimo.toFixed(2);
             document.getElementById('texto-resultado').innerHTML = `
                 El valor óptimo se encuentra en el vértice:<br>
-                <span class="text-fuchsia-400 font-bold">X₁ = ${optimo.x.toFixed(2)}</span> , 
+                <span class="text-fuchsia-400 font-bold">X₁ = ${optimo.x.toFixed(2)}</span> ,
                 <span class="text-cyan-400 font-bold">X₂ = ${optimo.y.toFixed(2)}</span>
             `;
-            document.getElementById('panel-resultados').classList.remove('hidden');
 
-            // --- GRAFICAR CON CHART.JS ---
-            graficar(restricciones.slice(0, -2), puntosFactibles, optimo, maxEscala);
+            try {
+                graficar(restricciones, puntosFactibles, optimo, escalaGrafico);
+                document.getElementById('panel-resultados').classList.remove('hidden');
+            } catch (error) {
+                document.getElementById('texto-resultado').textContent = '';
+                alert(error.message);
+            }
+        }
+
+        function leerNumero(id) {
+            const input = document.getElementById(id);
+            const texto = input.value.trim();
+            const valor = Number(texto);
+            if (texto === '' || !Number.isFinite(valor)) {
+                input.focus();
+                throw new Error('Completa todos los coeficientes y términos independientes con números válidos.');
+            }
+            return valor;
+        }
+
+        function esObjetivoNoAcotado(tipo, c1, c2, restricciones) {
+            const candidatos = [
+                { x: 1, y: 0 },
+                { x: -1, y: 0 },
+                { x: 0, y: 1 },
+                { x: 0, y: -1 }
+            ];
+            restricciones.forEach(({ a1, a2 }) => {
+                const magnitud = Math.hypot(a1, a2);
+                if (magnitud === 0) return;
+                candidatos.push(
+                    { x: -a2 / magnitud, y: a1 / magnitud },
+                    { x: a2 / magnitud, y: -a1 / magnitud }
+                );
+            });
+
+            const magnitudObjetivo = Math.hypot(c1, c2);
+            if (magnitudObjetivo > 0) {
+                const direccion = tipo === 'max' ? 1 : -1;
+                candidatos.push({
+                    x: direccion * c1 / magnitudObjetivo,
+                    y: direccion * c2 / magnitudObjetivo
+                });
+            }
+
+            return candidatos.some(direccion => {
+                const factible = restricciones.every(({ a1, a2, op }) => {
+                    const valor = a1 * direccion.x + a2 * direccion.y;
+                    return op === '<=' ? valor <= 1e-9 : valor >= -1e-9;
+                });
+                if (!factible) return false;
+                const mejora = c1 * direccion.x + c2 * direccion.y;
+                return tipo === 'max' ? mejora > 1e-9 : mejora < -1e-9;
+            });
         }
 
         function graficar(restriccionesReales, factibles, optimo, maxEscala) {
             const ctx = document.getElementById('graficoCanvas').getContext('2d');
+            if (typeof Chart === 'undefined') throw new Error('No se pudo cargar Chart.js para dibujar la región factible.');
             
             if (chartInstance) {
                 chartInstance.destroy();
@@ -318,21 +396,20 @@
             restriccionesReales.forEach((r, i) => {
                 let puntosLinea = [];
                 // Si la línea es vertical (a2 = 0)
-                if (r.a2 === 0) {
+                if (r.a2 === 0 && r.a1 !== 0) {
                     puntosLinea = [{x: r.b/r.a1, y: 0}, {x: r.b/r.a1, y: limite}];
                 } 
-                // Si la línea es horizontal (a1 = 0)
-                else if (r.a1 === 0) {
+                else if (r.a1 === 0 && r.a2 !== 0) {
                     puntosLinea = [{x: 0, y: r.b/r.a2}, {x: limite, y: r.b/r.a2}];
                 } 
-                // Línea normal
-                else {
+                else if (r.a1 !== 0 && r.a2 !== 0) {
                     puntosLinea = [
-                        {x: 0, y: r.b/r.a2}, // Intersección Y
-                        {x: r.b/r.a1, y: 0}  // Intersección X
+                        {x: 0, y: r.b/r.a2},
+                        {x: limite, y: (r.b - r.a1 * limite) / r.a2}
                     ];
                 }
 
+                if (puntosLinea.length === 0) return;
                 datasets.push({
                     label: `Rest. ${i+1}`,
                     data: puntosLinea,

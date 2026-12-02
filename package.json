@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "node -e \"Promise.all([import('vite'),import('node:fs')]).then(([{build},{readdirSync}])=>{const input={index:'index.html'};for(const file of readdirSync('src/algorithm_html')){if(file.endsWith('.html')){const path='src/algorithm_html/'+file;input[path.slice(0,-5)]=path;}}return build({configFile:false,build:{rollupOptions:{input}}});})\"",
     "preview": "vite preview"
   },
   "devDependencies": {

@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- CAMBIA EL TÍTULO SEGÚN EL ALGORITMO -->
-    <title>TORA Advanced - Nombre del Algoritmo</title>
+    <title>TORA Advanced - Esquina Noroeste</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         /* Mismos estilos base del Menú Principal */
@@ -54,14 +53,13 @@
 
     <!-- Barra Superior de Navegación -->
     <nav class="max-w-7xl mx-auto mb-8 flex flex-col md:flex-row justify-between items-center gap-4">
-        <a href="index.html" class="text-cyan-400 hover:text-cyan-300 flex items-center gap-2 transition-colors font-semibold">
+        <a href="../../index.html" class="text-cyan-400 hover:text-cyan-300 flex items-center gap-2 transition-colors font-semibold">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
             Volver al Menú Principal
         </a>
         
         <h1 class="text-2xl font-black text-white flex items-center gap-2">
             <svg class="w-6 h-6 text-fuchsia-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
-            <!-- CAMBIA ESTO SEGÚN EL ALGORITMO -->
             Módulo: <span class="text-fuchsia-400 font-light">Esquina Noroeste</span>
         </h1>
     </nav>
@@ -78,15 +76,15 @@
                 <div class="grid grid-cols-2 gap-4 mb-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Orígenes / Filas</label>
-                        <input type="number" id="num-filas" value="3" min="2" class="input-tora w-full rounded p-2 text-center font-bold">
+                        <input type="number" id="num-filas" value="3" min="1" max="10" class="input-tora w-full rounded p-2 text-center font-bold">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Destinos / Columnas</label>
-                        <input type="number" id="num-cols" value="4" min="2" class="input-tora w-full rounded p-2 text-center font-bold">
+                        <input type="number" id="num-cols" value="4" min="1" max="10" class="input-tora w-full rounded p-2 text-center font-bold">
                     </div>
                 </div>
                 
-                <button class="btn-neon w-full font-semibold py-2.5 rounded-lg flex justify-center items-center gap-2">
+                <button type="button" id="btn-generar-tabla" class="btn-neon w-full font-semibold py-2.5 rounded-lg flex justify-center items-center gap-2">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
                     Generar Tabla
                 </button>
@@ -94,13 +92,13 @@
 
             <div class="panel-tora rounded-2xl p-6">
                 <h2 class="text-lg font-bold text-white mb-4 border-l-4 border-fuchsia-500 pl-2">2. Ejecutar</h2>
-                <button class="w-full bg-transparent border-2 border-cyan-500 text-cyan-400 hover:bg-cyan-500 hover:text-slate-900 font-bold py-2.5 rounded-lg transition-colors">
+                <button type="button" id="btn-calcular" class="w-full bg-transparent border-2 border-cyan-500 text-cyan-400 hover:bg-cyan-500 hover:text-slate-900 font-bold py-2.5 rounded-lg transition-colors">
                     Calcular Solución
                 </button>
             </div>
 
             <!-- Panel de Resultados (Oculto por defecto, muéstralo con JS) -->
-            <div id="panel-resultados" class="panel-tora rounded-2xl p-6">
+            <div id="panel-resultados" class="panel-tora rounded-2xl p-6 hidden">
                 <h2 class="text-lg font-bold text-white mb-4 border-l-4 border-green-500 pl-2">Costo Total (Z)</h2>
                 <div class="flex items-center gap-2">
                     <span class="text-4xl font-black text-cyan-400">$</span>
@@ -117,42 +115,194 @@
                 <h2 class="text-lg font-bold text-white mb-4 border-l-4 border-fuchsia-500 pl-2">Matriz de Costos y Asignaciones</h2>
                 
                 <!-- Contenedor de la Tabla -->
-                <div class="overflow-x-auto">
-                    <!-- Ejemplo de cómo debe verse tu tabla generada por JS -->
-                    <table class="w-full border-collapse border border-[#2d2252] text-sm mt-4">
-                        <thead>
-                            <tr>
-                                <th class="border border-[#2d2252] p-3 bg-[#1f163b] text-slate-300">O \ D</th>
-                                <th class="border border-[#2d2252] p-3 bg-[#1f163b] text-cyan-400">Destino 1</th>
-                                <th class="border border-[#2d2252] p-3 bg-[#1f163b] text-cyan-400">Destino 2</th>
-                                <th class="border border-[#2d2252] p-3 bg-[#1f163b] text-fuchsia-400">Oferta</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <th class="border border-[#2d2252] p-3 bg-[#1f163b] text-cyan-400 whitespace-nowrap">Origen 1</th>
-                                <td class="border border-[#2d2252] p-2 bg-[#0b0914] text-center"><input type="number" class="w-full bg-transparent text-center text-white outline-none" placeholder="0"></td>
-                                <td class="border border-[#2d2252] p-2 bg-[#0b0914] text-center"><input type="number" class="w-full bg-transparent text-center text-white outline-none" placeholder="0"></td>
-                                <td class="border border-[#2d2252] p-2 bg-[#120e24] text-center"><input type="number" class="w-full bg-transparent text-center text-fuchsia-400 font-bold outline-none" placeholder="0"></td>
-                            </tr>
-                            <tr>
-                                <th class="border border-[#2d2252] p-3 bg-[#1f163b] text-fuchsia-400 whitespace-nowrap">Demanda</th>
-                                <td class="border border-[#2d2252] p-2 bg-[#120e24] text-center"><input type="number" class="w-full bg-transparent text-center text-fuchsia-400 font-bold outline-none" placeholder="0"></td>
-                                <td class="border border-[#2d2252] p-2 bg-[#120e24] text-center"><input type="number" class="w-full bg-transparent text-center text-fuchsia-400 font-bold outline-none" placeholder="0"></td>
-                                <td class="border border-[#2d2252] p-2 bg-[#1f163b]"></td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <div id="matriz-container" class="overflow-x-auto">
+                    <p class="text-sm text-slate-400">Genera la tabla para ingresar costos, oferta y demanda.</p>
                 </div>
+            </div>
 
+            <div id="panel-rutas" class="panel-tora rounded-2xl p-6 hidden">
+                <h2 class="text-lg font-bold text-white mb-4 border-l-4 border-fuchsia-500 pl-2">Asignaciones de la solución</h2>
+                <div id="rutas-container" class="space-y-2"></div>
+                <p id="estado-balance" class="text-sm mt-4"></p>
             </div>
 
         </section>
     </div>
 
-    <!-- AQUÍ VA TU SCRIPT DE LÓGICA DE JAVASCRIPT -->
     <script>
-        // Aquí pegas la lógica de tus algoritmos (generarTabla, calcularEsquinaNoroeste, etc.)
+        const filasInput = document.getElementById('num-filas');
+        const columnasInput = document.getElementById('num-cols');
+        const matrizContainer = document.getElementById('matriz-container');
+        const panelResultados = document.getElementById('panel-resultados');
+        const panelRutas = document.getElementById('panel-rutas');
+        const mensajeError = document.getElementById('estado-balance');
+        const tolerancia = 1e-9;
+
+        document.getElementById('btn-generar-tabla').addEventListener('click', generarTabla);
+        document.getElementById('btn-calcular').addEventListener('click', resolverEsquinaNoroeste);
+        matrizContainer.addEventListener('input', invalidarResultados);
+        filasInput.addEventListener('input', invalidarResultados);
+        columnasInput.addEventListener('input', invalidarResultados);
+
+        function invalidarResultados() {
+            panelResultados.classList.add('hidden');
+            panelRutas.classList.add('hidden');
+            document.getElementById('costo-total').textContent = '—';
+            document.getElementById('rutas-container').textContent = '';
+            limpiarError();
+        }
+
+        function generarTabla() {
+            invalidarResultados();
+            const filas = Number(filasInput.value);
+            const columnas = Number(columnasInput.value);
+            if (!Number.isInteger(filas) || !Number.isInteger(columnas) ||
+                filas < 1 || filas > 10 || columnas < 1 || columnas > 10) {
+                matrizContainer.innerHTML = '';
+                delete matrizContainer.dataset.filas;
+                delete matrizContainer.dataset.columnas;
+                panelResultados.classList.add('hidden');
+                mostrarError('Indica entre 1 y 10 orígenes y destinos.');
+                return;
+            }
+
+            let html = '<table class="w-full border-collapse border border-[#2d2252] text-sm min-w-max"><thead><tr>';
+            html += '<th class="border border-[#2d2252] p-3 bg-[#1f163b] text-slate-300">Origen / Destino</th>';
+            for (let j = 0; j < columnas; j++) {
+                html += `<th class="border border-[#2d2252] p-3 bg-[#1f163b] text-cyan-400">Destino ${j + 1}</th>`;
+            }
+            html += '<th class="border border-[#2d2252] p-3 bg-[#3b1638] text-fuchsia-400">Oferta</th></tr></thead><tbody>';
+
+            for (let i = 0; i < filas; i++) {
+                html += `<tr><th class="border border-[#2d2252] p-3 bg-[#1f163b] text-cyan-400">Origen ${i + 1}</th>`;
+                for (let j = 0; j < columnas; j++) {
+                    html += `<td class="border border-[#2d2252] p-2 bg-[#0b0914]"><input type="number" min="0" step="any" required id="c-${i}-${j}" class="w-full bg-transparent text-center text-white outline-none" aria-label="Costo origen ${i + 1} destino ${j + 1}"></td>`;
+                }
+                html += `<td class="border border-[#2d2252] p-2 bg-[#120e24]"><input type="number" min="0" step="any" required id="of-${i}" class="w-full bg-transparent text-center text-fuchsia-400 font-bold outline-none" aria-label="Oferta origen ${i + 1}"></td></tr>`;
+            }
+
+            html += '<tr><th class="border border-[#2d2252] p-3 bg-[#3b1638] text-fuchsia-400">Demanda</th>';
+            for (let j = 0; j < columnas; j++) {
+                html += `<td class="border border-[#2d2252] p-2 bg-[#120e24]"><input type="number" min="0" step="any" required id="dem-${j}" class="w-full bg-transparent text-center text-fuchsia-400 font-bold outline-none" aria-label="Demanda destino ${j + 1}"></td>`;
+            }
+            html += '<td class="border border-[#2d2252] p-2 bg-[#1f163b]"></td></tr></tbody></table>';
+
+            matrizContainer.innerHTML = html;
+            matrizContainer.dataset.filas = String(filas);
+            matrizContainer.dataset.columnas = String(columnas);
+            panelResultados.classList.add('hidden');
+            panelRutas.classList.add('hidden');
+            limpiarError();
+        }
+
+        function resolverEsquinaNoroeste() {
+            invalidarResultados();
+            const filas = Number(filasInput.value);
+            const columnas = Number(columnasInput.value);
+            if (!matrizContainer.querySelector('table') ||
+                matrizContainer.dataset.filas !== String(filas) ||
+                matrizContainer.dataset.columnas !== String(columnas)) {
+                mostrarError('Genera la tabla antes de calcular la solución.');
+                return;
+            }
+
+            const costos = [];
+            const oferta = [];
+            const demanda = [];
+
+            for (let i = 0; i < filas; i++) {
+                const fila = [];
+                for (let j = 0; j < columnas; j++) {
+                    const costo = leerNumero(`c-${i}-${j}`);
+                    if (costo === null) return;
+                    fila.push(costo);
+                }
+                costos.push(fila);
+                const cantidadOferta = leerNumero(`of-${i}`);
+                if (cantidadOferta === null) return;
+                oferta.push(cantidadOferta);
+            }
+
+            for (let j = 0; j < columnas; j++) {
+                const cantidadDemanda = leerNumero(`dem-${j}`);
+                if (cantidadDemanda === null) return;
+                demanda.push(cantidadDemanda);
+            }
+
+            const totalOferta = oferta.reduce((total, cantidad) => total + cantidad, 0);
+            const totalDemanda = demanda.reduce((total, cantidad) => total + cantidad, 0);
+            if (!Number.isFinite(totalOferta) || !Number.isFinite(totalDemanda)) {
+                mostrarError('Los totales de oferta y demanda deben ser finitos.');
+                return;
+            }
+            if (Math.abs(totalOferta - totalDemanda) > tolerancia) {
+                mostrarError(`El problema debe estar balanceado. Oferta: ${totalOferta}; demanda: ${totalDemanda}.`);
+                return;
+            }
+
+            const ofertaRestante = [...oferta];
+            const demandaRestante = [...demanda];
+            const rutas = [];
+            let totalCosto = 0;
+            let i = 0;
+            let j = 0;
+
+            while (i < filas && j < columnas) {
+                if (ofertaRestante[i] <= tolerancia) {
+                    i++;
+                    continue;
+                }
+                if (demandaRestante[j] <= tolerancia) {
+                    j++;
+                    continue;
+                }
+
+                const cantidad = Math.min(ofertaRestante[i], demandaRestante[j]);
+                ofertaRestante[i] -= cantidad;
+                demandaRestante[j] -= cantidad;
+                if (Math.abs(ofertaRestante[i]) <= tolerancia) ofertaRestante[i] = 0;
+                if (Math.abs(demandaRestante[j]) <= tolerancia) demandaRestante[j] = 0;
+
+                const costoParcial = cantidad * costos[i][j];
+                totalCosto += costoParcial;
+                rutas.push(`Origen ${i + 1} → Destino ${j + 1}: ${cantidad} × ${costos[i][j]} = ${costoParcial}`);
+            }
+
+            document.getElementById('costo-total').textContent = totalCosto.toLocaleString('es');
+            document.getElementById('rutas-container').innerHTML = rutas
+                .map(ruta => `<p class="text-sm text-slate-300">${ruta}</p>`)
+                .join('');
+            limpiarError();
+            document.getElementById('estado-balance').textContent = `Problema balanceado: oferta y demanda suman ${totalOferta}.`;
+            panelResultados.classList.remove('hidden');
+            panelRutas.classList.remove('hidden');
+        }
+
+        function leerNumero(id) {
+            const input = document.getElementById(id);
+            const valor = input.value.trim();
+            const numero = Number(valor);
+            if (valor === '' || !Number.isFinite(numero) || numero < 0) {
+                mostrarError('Completa todos los costos, ofertas y demandas con números iguales o mayores que cero.');
+                input.focus();
+                return null;
+            }
+            return numero;
+        }
+
+        function mostrarError(mensaje) {
+            mensajeError.textContent = mensaje;
+            mensajeError.className = 'text-sm mt-4 text-red-400';
+            document.getElementById('rutas-container').innerHTML = '';
+            panelRutas.classList.remove('hidden');
+            panelResultados.classList.add('hidden');
+        }
+
+        function limpiarError() {
+            mensajeError.textContent = '';
+        }
+
+        generarTabla();
     </script>
 </body>
 </html>

@@ -35,10 +35,23 @@ let numConstraints = 0;
 let simplexSteps = []; 
 let currentStepIndex = 0;
 
+function invalidarResultados() {
+    if (DOM.resultsPanel) DOM.resultsPanel.style.display = 'none';
+    simplexSteps = [];
+    currentStepIndex = 0;
+}
+
 // Listeners principales
 if (DOM.btnGenerateModel) DOM.btnGenerateModel.addEventListener('click', generarMatrizGranM);
 if (DOM.btnResetSimplex) DOM.btnResetSimplex.addEventListener('click', reiniciarModulo);
 if (DOM.btnCloseModal) DOM.btnCloseModal.addEventListener('click', () => DOM.errorModal.style.display = 'none');
+if (DOM.simplexModelWrapper) {
+    DOM.simplexModelWrapper.addEventListener('input', invalidarResultados);
+    DOM.simplexModelWrapper.addEventListener('change', invalidarResultados);
+}
+if (DOM.optimizationType) DOM.optimizationType.addEventListener('change', invalidarResultados);
+if (DOM.variableCount) DOM.variableCount.addEventListener('input', invalidarResultados);
+if (DOM.constraintCount) DOM.constraintCount.addEventListener('input', invalidarResultados);
 
 if (DOM.btnPrevStep) {
     DOM.btnPrevStep.addEventListener('click', () => {
@@ -62,6 +75,7 @@ if (DOM.btnNextStep) {
 // 1. GENERACIÓN DINÁMICA DEL FORMULARIO CON SELECCIÓN DE SIGNOS (<=, >=, =)
 // =========================================================================
 function generarMatrizGranM() {
+    invalidarResultados();
     numVars = parseInt(DOM.variableCount.value);
     numConstraints = parseInt(DOM.constraintCount.value);
 
@@ -111,17 +125,42 @@ function generarMatrizGranM() {
 // =========================================================================
 if (DOM.btnCalculateSimplex) {
     DOM.btnCalculateSimplex.addEventListener('click', () => {
+        invalidarResultados();
+        if (numVars < 1 || numConstraints < 1) {
+            showError('Genera la matriz del modelo antes de calcular.');
+            return;
+        }
+        if (Number(DOM.variableCount.value) !== numVars || Number(DOM.constraintCount.value) !== numConstraints) {
+            showError('Las dimensiones cambiaron. Genera nuevamente la matriz antes de calcular.');
+            return;
+        }
         const type = DOM.optimizationType.value; // "MAX" o "MIN"
         
         let slackSurplusVars = [];
         let artificialVars = [];
         let constraintTypes = [];
+        const constraints = [];
         
         // Identificar variables adicionales por cada tipo de restricción
         for (let i = 1; i <= numConstraints; i++) {
             const signSelect = document.getElementById(`r${i}-sign`);
-            const sign = signSelect ? signSelect.value : '<=';
+            let sign = signSelect ? signSelect.value : '<=';
+            const coefficients = Array.from({ length: numVars }, (_, j) => {
+                const value = parseFloat(document.getElementById(`r${i}-c${j + 1}`).value);
+                return Number.isNaN(value) ? 0 : value;
+            });
+            let rhs = parseFloat(document.getElementById(`r${i}-rhs`).value);
+            if (Number.isNaN(rhs)) rhs = 0;
+
+            if (rhs < 0) {
+                coefficients.forEach((value, j) => { coefficients[j] = -value; });
+                rhs = -rhs;
+                if (sign === '<=') sign = '>=';
+                else if (sign === '>=') sign = '<=';
+            }
+
             constraintTypes.push(sign);
+            constraints.push({ coefficients, rhs });
 
             if (sign === '<=') {
                 slackSurplusVars.push({ type: 'slack', constraintIndex: i });
@@ -157,12 +196,10 @@ if (DOM.btnCalculateSimplex) {
         // Llenado de matriz con coeficientes y lados derechos
         for (let i = 0; i < numConstraints; i++) {
             for (let j = 0; j < numVars; j++) {
-                let val = parseFloat(document.getElementById(`r${i+1}-c${j+1}`).value);
-                tableau[i][j] = isNaN(val) ? 0 : val;
+                tableau[i][j] = constraints[i].coefficients[j];
             }
 
-            let rhsVal = parseFloat(document.getElementById(`r${i+1}-rhs`).value);
-            tableau[i][totalCols - 1] = isNaN(rhsVal) ? 0 : rhsVal;
+            tableau[i][totalCols - 1] = constraints[i].rhs;
 
             const sign = constraintTypes[i];
 
@@ -196,7 +233,7 @@ if (DOM.btnCalculateSimplex) {
         // Penalización M para variables artificiales
         artificialVars.forEach(r => {
             const colIdx = headers.indexOf(r.name);
-            tableau[totalRows - 1][colIdx] = (type === "MAX") ? BIG_M : -BIG_M;
+            tableau[totalRows - 1][colIdx] = BIG_M;
         });
 
         // Acondicionamiento Gauss-Jordan de la fila Z inicial
@@ -229,21 +266,11 @@ if (DOM.btnCalculateSimplex) {
             let lastRow = tableau[totalRows - 1];
             let pivotCol = -1;
 
-            if (type === "MAX") {
-                let minVal = -1e-6;
-                for (let j = 0; j < totalCols - 1; j++) {
-                    if (lastRow[j] < minVal) {
-                        minVal = lastRow[j];
-                        pivotCol = j;
-                    }
-                }
-            } else {
-                let maxVal = 1e-6;
-                for (let j = 0; j < totalCols - 1; j++) {
-                    if (lastRow[j] > maxVal) {
-                        maxVal = lastRow[j];
-                        pivotCol = j;
-                    }
+            let minVal = -1e-6;
+            for (let j = 0; j < totalCols - 1; j++) {
+                if (lastRow[j] < minVal) {
+                    minVal = lastRow[j];
+                    pivotCol = j;
                 }
             }
 

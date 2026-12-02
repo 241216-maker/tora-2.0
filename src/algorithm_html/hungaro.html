@@ -60,7 +60,7 @@
 
     <!-- Barra Superior -->
     <nav class="max-w-7xl mx-auto mb-8 flex flex-col md:flex-row justify-between items-center gap-4">
-        <a href="index.html" class="text-cyan-400 hover:text-cyan-300 flex items-center gap-2 transition-colors font-semibold">
+        <a href="../../index.html" class="text-cyan-400 hover:text-cyan-300 flex items-center gap-2 transition-colors font-semibold">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
             Volver al Menú Principal
         </a>
@@ -135,11 +135,34 @@
     <!-- Script de Lógica Húngaro -->
     <script>
         let dimension = 0;
+        const containerMatriz = document.getElementById('matriz-container');
+
+        containerMatriz.addEventListener('input', invalidarResultados);
+        document.getElementById('num-dim').addEventListener('input', invalidarResultados);
+
+        function invalidarResultados() {
+            document.getElementById('panel-resultados').classList.add('hidden');
+            document.getElementById('panel-iteraciones').classList.add('hidden');
+            document.getElementById('costo-total').textContent = '—';
+            document.getElementById('log-container').textContent = '';
+            containerMatriz.querySelectorAll('[id^="asig-"]').forEach(marca => {
+                marca.classList.add('hidden');
+            });
+        }
 
         function generarMatriz() {
-            dimension = parseInt(document.getElementById('num-dim').value);
-            const container = document.getElementById('matriz-container');
-            
+            const inputDimension = document.getElementById('num-dim');
+            const nuevaDimension = Number(inputDimension.value);
+            const container = containerMatriz;
+            invalidarResultados();
+
+            if (!Number.isInteger(nuevaDimension) || nuevaDimension < 2 || nuevaDimension > 10) {
+                alert('La dimensión debe ser un número entero entre 2 y 10.');
+                inputDimension.focus();
+                return;
+            }
+
+            dimension = nuevaDimension;
             let html = '<table class="w-full border-collapse border border-[#2d2252] text-sm">';
             
             // Encabezados
@@ -169,101 +192,124 @@
         }
 
         function resolverHungaro() {
-            if (dimension === 0) return alert('Genera la tabla primero.');
+            invalidarResultados();
+            const inputDimension = document.getElementById('num-dim');
+            const dimensionActual = Number(inputDimension.value);
+            const resultados = document.getElementById('panel-resultados');
+            const iteraciones = document.getElementById('panel-iteraciones');
+            resultados.classList.add('hidden');
+            iteraciones.classList.add('hidden');
 
-            let matriz = [];
-            let matrizOriginal = [];
-            
+            if (dimension === 0 || dimensionActual !== dimension) {
+                return alert('Genera de nuevo la tabla con la dimensión seleccionada.');
+            }
+
+            const matrizOriginal = [];
             for (let i = 0; i < dimension; i++) {
-                let fila = [];
-                let filaOrig = [];
+                const fila = [];
                 for (let j = 0; j < dimension; j++) {
-                    let val = parseFloat(document.getElementById(`costo-${i}-${j}`).value) || 0;
-                    fila.push(val);
-                    filaOrig.push(val);
-                    document.getElementById(`asig-${i}-${j}`).classList.add('hidden');
-                }
-                matriz.push(fila);
-                matrizOriginal.push(filaOrig);
-            }
-
-            let logHtml = '';
-            
-            // Paso 1: Reducción por filas
-            for (let i = 0; i < dimension; i++) {
-                let minFila = Math.min(...matriz[i]);
-                for (let j = 0; j < dimension; j++) {
-                    matriz[i][j] -= minFila;
-                }
-            }
-
-            // Paso 2: Reducción por columnas
-            for (let j = 0; j < dimension; j++) {
-                let minCol = matriz[0][j];
-                for (let i = 1; i < dimension; i++) {
-                    if (matriz[i][j] < minCol) minCol = matriz[i][j];
-                }
-                for (let i = 0; i < dimension; i++) {
-                    matriz[i][j] -= minCol;
-                }
-            }
-            
-            // Emparejamiento Voraz (Heurística simple para visualización)
-            let asignadosFila = new Array(dimension).fill(false);
-            let asignadosCol = new Array(dimension).fill(false);
-            let asignaciones = [];
-            let costoTotal = 0;
-
-            let prioridades = [];
-            for (let i = 0; i < dimension; i++) {
-                let ceros = matriz[i].filter(v => v === 0).length;
-                prioridades.push({ fila: i, numCeros: ceros });
-            }
-            prioridades.sort((a, b) => a.numCeros - b.numCeros);
-
-            for (let p = 0; p < prioridades.length; p++) {
-                let i = prioridades[p].fila;
-                if (asignadosFila[i]) continue;
-                
-                for (let j = 0; j < dimension; j++) {
-                    if (matriz[i][j] === 0 && !asignadosCol[j]) {
-                        asignadosFila[i] = true;
-                        asignadosCol[j] = true;
-                        asignaciones.push({ operario: i, tarea: j, costo: matrizOriginal[i][j] });
-                        costoTotal += matrizOriginal[i][j];
-                        
-                        document.getElementById(`asig-${i}-${j}`).classList.remove('hidden');
-                        break;
+                    const input = document.getElementById(`costo-${i}-${j}`);
+                    const texto = input.value.trim();
+                    const costo = Number(texto);
+                    if (texto === '' || !Number.isFinite(costo)) {
+                        alert('Completa todos los costos con valores numéricos válidos.');
+                        input.focus();
+                        return;
                     }
+                    fila.push(costo);
                 }
+                matrizOriginal.push(fila);
             }
 
-            // Crear log de resultados visual
+            const asignaciones = resolverAsignacionOptima(matrizOriginal);
+            let costoTotal = 0;
             let asignacionesTexto = '<ul class="text-slate-300 mt-2 space-y-3">';
-            asignaciones.forEach(asig => {
+
+            asignaciones.forEach((tarea, operario) => {
+                const costo = matrizOriginal[operario][tarea];
+                costoTotal += costo;
+                document.getElementById(`asig-${operario}-${tarea}`).classList.remove('hidden');
                 asignacionesTexto += `
                 <li class="flex items-center gap-3 bg-[#0b0914] border border-[#2d2252] p-3 rounded-lg">
-                    <span class="text-fuchsia-400 font-bold">Operario ${asig.operario + 1}</span> 
+                    <span class="text-fuchsia-400 font-bold">Operario ${operario + 1}</span>
                     <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
-                    <span class="text-cyan-400 font-bold">Tarea ${asig.tarea + 1}</span> 
-                    <span class="ml-auto text-green-400 font-bold">$${asig.costo}</span>
+                    <span class="text-cyan-400 font-bold">Tarea ${tarea + 1}</span>
+                    <span class="ml-auto text-green-400 font-bold">$${costo}</span>
                 </li>`;
             });
             asignacionesTexto += '</ul>';
 
-            logHtml += `
-            <div class="fade-in">
-                <h3 class="text-white font-bold mb-3 flex items-center gap-2">
-                    Asignación Final Encontrada:
-                </h3>
-                ${asignacionesTexto}
-            </div>`;
+            document.getElementById('costo-total').textContent = costoTotal;
+            resultados.classList.remove('hidden');
+            document.getElementById('log-container').innerHTML = `
+                <div class="fade-in">
+                    <h3 class="text-white font-bold mb-3">Asignación óptima completa:</h3>
+                    ${asignacionesTexto}
+                </div>`;
+            iteraciones.classList.remove('hidden');
+        }
 
-            document.getElementById('costo-total').innerText = costoTotal;
-            document.getElementById('panel-resultados').classList.remove('hidden');
-            
-            document.getElementById('log-container').innerHTML = logHtml;
-            document.getElementById('panel-iteraciones').classList.remove('hidden');
+        function resolverAsignacionOptima(costos) {
+            const n = costos.length;
+            const potencialFilas = Array(n + 1).fill(0);
+            const potencialColumnas = Array(n + 1).fill(0);
+            const filaPorColumna = Array(n + 1).fill(0);
+            const columnaAnterior = Array(n + 1).fill(0);
+
+            for (let fila = 1; fila <= n; fila++) {
+                filaPorColumna[0] = fila;
+                let columnaActual = 0;
+                const costosReducidos = Array(n + 1).fill(Infinity);
+                const visitadas = Array(n + 1).fill(false);
+
+                do {
+                    visitadas[columnaActual] = true;
+                    const filaActual = filaPorColumna[columnaActual];
+                    let ajuste = Infinity;
+                    let siguienteColumna = 0;
+
+                    for (let columna = 1; columna <= n; columna++) {
+                        if (visitadas[columna]) continue;
+                        const costoReducido = costos[filaActual - 1][columna - 1]
+                            - potencialFilas[filaActual] - potencialColumnas[columna];
+                        if (costoReducido < costosReducidos[columna]) {
+                            costosReducidos[columna] = costoReducido;
+                            columnaAnterior[columna] = columnaActual;
+                        }
+                        if (costosReducidos[columna] < ajuste) {
+                            ajuste = costosReducidos[columna];
+                            siguienteColumna = columna;
+                        }
+                    }
+
+                    for (let columna = 0; columna <= n; columna++) {
+                        if (visitadas[columna]) {
+                            potencialFilas[filaPorColumna[columna]] += ajuste;
+                            potencialColumnas[columna] -= ajuste;
+                        } else {
+                            costosReducidos[columna] -= ajuste;
+                        }
+                    }
+                    columnaActual = siguienteColumna;
+                } while (filaPorColumna[columnaActual] !== 0);
+
+                do {
+                    const columnaAnteriorActual = columnaAnterior[columnaActual];
+                    filaPorColumna[columnaActual] = filaPorColumna[columnaAnteriorActual];
+                    columnaActual = columnaAnteriorActual;
+                } while (columnaActual !== 0);
+            }
+
+            const asignaciones = Array(n).fill(-1);
+            for (let columna = 1; columna <= n; columna++) {
+                if (filaPorColumna[columna] > 0) {
+                    asignaciones[filaPorColumna[columna] - 1] = columna - 1;
+                }
+            }
+            if (asignaciones.some(tarea => tarea < 0)) {
+                throw new Error('No se pudo completar la asignación de todas las tareas.');
+            }
+            return asignaciones;
         }
 
         // Generar matriz inicial al cargar
