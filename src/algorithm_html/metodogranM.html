@@ -5,20 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TORA Advanced | Método de la Gran M</title>
     
-    <!-- Fuentes -->
+    <!-- FUENTES -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     
-    <!-- Iconos Phosphor (Carga segura vía CSS) -->
+    <!-- ICONOS PHOSPHOR (CARGA SEGURA VÍA CSS) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css">
 
-    <!-- Renderizado Matemático (KaTeX) -->
+    <!-- RENDERIZADO MATEMÁTICO (KATEX) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
 
-    <!-- Estilos de la aplicación -->
+    <!-- ESTILOS DE LA APLICACIÓN -->
     <link rel="stylesheet" href="../index.css">       
     <link rel="stylesheet" href="../styles/simplex.css">
     <link rel="stylesheet" href="../styles/metodogranM.css">
@@ -41,7 +41,6 @@
         <header class="workspace-header">
             <div class="welcome-box">
                 <h1>Método de la Gran M</h1>
-                <p>Programación Lineal: Optimización con restricciones complejas ($\le$, $\ge$, $=$) mediante penalizaciones algebraicas $M$.</p>
             </div>
         </header>
 
@@ -50,7 +49,7 @@
             <!-- COLUMNA IZQUIERDA: CONFIGURACIÓN, MATRIZ Y RESULTADOS -->
             <div class="workspace-left-column">
                 
-                <!-- Tarjeta 1: Configuración del Modelo -->
+                <!-- TARJETA 1: CONFIGURACIÓN DEL MODELO -->
                 <section class="action-card active-card">
                     <div class="card-header">
                         <div class="card-icon setup-icon">
@@ -63,15 +62,16 @@
                         <div class="setup-form-row">
                             <div class="input-group">
                                 <label for="variable-count">Número de Variables ($X_j$):</label>
-                                <input type="number" id="variable-count" min="1" max="10" placeholder="Ej. 2" class="input-simplex-coeff">
+                                <input type="number" id="variable-count" min="1" max="10" class="input-simplex-coeff">
                             </div>
                             <div class="input-group">
                                 <label for="constraint-count">Número de Restricciones:</label>
-                                <input type="number" id="constraint-count" min="1" max="10" placeholder="Ej. 3" class="input-simplex-coeff">
+                                <input type="number" id="constraint-count" min="1" max="10" class="input-simplex-coeff">
                             </div>
                             <div class="input-group">
                                 <label for="optimization-type">Objetivo del Modelo:</label>
                                 <select id="optimization-type" class="simplex-sign-select">
+                                    <option value="" selected disabled>Selecciona</option>
                                     <option value="MAX">Maximizar (MAX)</option>
                                     <option value="MIN">Minimizar (MIN)</option>
                                 </select>
@@ -88,7 +88,7 @@
                     </div>
                 </section>
 
-                <!-- Tarjeta 2: Formulario de Matriz Dinámica -->
+                <!-- TARJETA 2: FORMULARIO DE MATRIZ DINÁMICA -->
                 <section id="matrix-section" class="action-card active-card" style="display: none;">
                     <div class="card-header">
                         <div class="card-icon matrix-icon">
@@ -98,7 +98,6 @@
                     </div>
                     <div class="card-body">
                         <h3>Coeficientes y Restricciones</h3>
-                        <p class="section-desc">Selecciona el signo adecuado para cada restricción ($\le$, $\ge$, $=$). El sistema agregará automáticamente las variables de exceso ($S_i$) o artificiales ($R_i$).</p>
                         
                         <div id="simplex-model-wrapper"></div>
                         
@@ -110,7 +109,7 @@
                     </div>
                 </section>
 
-                <!-- Tarjeta 3: Panel de Resultados e Iteraciones -->
+                <!-- TARJETA 3: PANEL DE RESULTADOS E ITERACIONES -->
                 <section id="results-panel" class="action-card active-card" style="display: none;">
                     <div class="card-header">
                         <div class="card-icon success-icon">
@@ -124,7 +123,7 @@
                             <h2 class="summary-value" id="optimal-z-value">0.00</h2>
                         </div>
                         
-                        <!-- Leyenda de colores -->
+                        <!-- LEYENDA DE COLORES -->
                         <div class="variables-legend">
                             <span class="legend-item"><span class="legend-color decision"></span> Decisión ($X_j$)</span>
                             <span class="legend-item"><span class="legend-color slack"></span> Holgura / Exceso ($S_i$)</span>
@@ -150,44 +149,6 @@
                 </section>
 
             </div>
-
-            <!-- COLUMNA DERECHA: EXPLICACIÓN TEÓRICA Y GUÍA DE REGLAS -->
-            <aside class="workspace-right-column">
-                <div class="action-card theory-card">
-                    <div class="card-header">
-                        <div class="card-icon info-icon">
-                            <i class="ph ph-lightbulb"></i>
-                        </div>
-                        <span class="badge-status online">Fundamento Teórico</span>
-                    </div>
-                    <div class="card-body">
-                        <h3>Reglas de la Gran M</h3>
-                        <p class="theory-desc">
-                            La técnica de la Gran M penaliza las variables artificiales en la función objetivo asignándoles un valor extremadamente grande ($M \to \infty$).
-                        </p>
-                        
-                        <div class="tips-stack">
-                            <div class="tip-item rule-card rule-equal">
-                                <span class="rule-tag">RESTRICCIÓN &le;</span>
-                                <p>Agrega una variable de <strong>Holgura ($+S_i$)</strong>. Entra a la base inicial de forma natural.</p>
-                            </div>
-                            <div class="tip-item rule-card rule-greater">
-                                <span class="rule-tag">RESTRICCIÓN &ge;</span>
-                                <p>Resta un <strong>Exceso ($-S_i$)</strong> y suma una <strong>Artificial ($+R_i$)</strong> para formar la base inicial.</p>
-                            </div>
-                            <div class="tip-item rule-card rule-exact">
-                                <span class="rule-tag">RESTRICCIÓN =</span>
-                                <p>Suma directamente una variable <strong>Artificial ($+R_i$)</strong> como prótesis algebraica.</p>
-                            </div>
-                        </div>
-
-                        <div class="decorative-chart-placeholder gran-m-tag">
-                            <span>Penalización en Fila Z: -M (Max) | +M (Min)</span>
-                            <div class="chart-line-glow magenta-glow"></div>
-                        </div>
-                    </div>
-                </div>
-            </aside>
 
         </div>
     </div>

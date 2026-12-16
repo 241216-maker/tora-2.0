@@ -1,6 +1,7 @@
-// =========================================================================
-// TORA ADVANCED - MÓDULO DEL MÉTODO DE LA GRAN M (metodogranM.js)
-// =========================================================================
+// MÓDULO GRAN M: SIMPLEX CON PENALIZACIÓN DE VARIABLES ARTIFICIALES
+// =====================================================
+// BLOQUE 1: DOM, CONSTANTE BIG_M Y ESTADO
+// =====================================================
 
 const DOM = {
     variableCount: document.getElementById('variable-count'),
@@ -27,7 +28,7 @@ const DOM = {
     iterationCounter: document.getElementById('iteration-counter')
 };
 
-// Valor numérico para representar la constante Big M en los cálculos
+// CONSTANTE NUMÉRICA QUE REPRESENTA LA PENALIZACIÓN BIG M EN LOS CÁLCULOS.
 const BIG_M = 100000;
 
 let numVars = 0;
@@ -35,13 +36,15 @@ let numConstraints = 0;
 let simplexSteps = []; 
 let currentStepIndex = 0;
 
+// OCULTA RESULTADOS Y REINICIA EL HISTORIAL; NO RECIBE NI DEVUELVE VALORES.
 function invalidarResultados() {
+    // DESCARTA LOS PASOS QUE YA NO CORRESPONDEN AL MODELO ACTUAL.
     if (DOM.resultsPanel) DOM.resultsPanel.style.display = 'none';
     simplexSteps = [];
     currentStepIndex = 0;
 }
 
-// Listeners principales
+// REGISTRA LOS EVENTOS DE GENERACIÓN, CÁLCULO, NAVEGACIÓN, LIMPIEZA Y VALIDACIÓN.
 if (DOM.btnGenerateModel) DOM.btnGenerateModel.addEventListener('click', generarMatrizGranM);
 if (DOM.btnResetSimplex) DOM.btnResetSimplex.addEventListener('click', reiniciarModulo);
 if (DOM.btnCloseModal) DOM.btnCloseModal.addEventListener('click', () => DOM.errorModal.style.display = 'none');
@@ -54,6 +57,7 @@ if (DOM.variableCount) DOM.variableCount.addEventListener('input', invalidarResu
 if (DOM.constraintCount) DOM.constraintCount.addEventListener('input', invalidarResultados);
 
 if (DOM.btnPrevStep) {
+    // RETROCEDE SI HAY UN PASO ANTERIOR DISPONIBLE.
     DOM.btnPrevStep.addEventListener('click', () => {
         if (currentStepIndex > 0) {
             currentStepIndex--;
@@ -63,6 +67,7 @@ if (DOM.btnPrevStep) {
 }
 
 if (DOM.btnNextStep) {
+    // AVANZA SIN SOBREPASAR LA ÚLTIMA ITERACIÓN.
     DOM.btnNextStep.addEventListener('click', () => {
         if (currentStepIndex < simplexSteps.length - 1) {
             currentStepIndex++;
@@ -71,10 +76,12 @@ if (DOM.btnNextStep) {
     });
 }
 
-// =========================================================================
-// 1. GENERACIÓN DINÁMICA DEL FORMULARIO CON SELECCIÓN DE SIGNOS (<=, >=, =)
-// =========================================================================
+// =====================================================
+// BLOQUE 2: GENERACIÓN DEL FORMULARIO
+// =====================================================
+// CREA LOS CAMPOS DEL MODELO SEGÚN SUS DIMENSIONES; NO RECIBE VALORES Y ACTUALIZA EL DOM.
 function generarMatrizGranM() {
+    // INVALIDA LOS RESULTADOS ANTERIORES Y LEE EL TAMAÑO DEL MODELO.
     invalidarResultados();
     numVars = parseInt(DOM.variableCount.value);
     numConstraints = parseInt(DOM.constraintCount.value);
@@ -84,13 +91,15 @@ function generarMatrizGranM() {
         return;
     }
 
+    // INICIA EL FORMULARIO CON LA FUNCIÓN OBJETIVO.
     let html = `<div class="objective-function-setup" style="margin-bottom:25px;">
                     <h4 style="color:var(--cyan-primary); margin-bottom:10px; font-size:14px;">Función Objetivo (Z)</h4>
                     <div class="matrix-row-simplex">
                         <span style="color:var(--text-main); font-weight:700; margin-right:5px;">Z = </span>`;
     
+    // GENERA UN COEFICIENTE OBJETIVO PARA CADA VARIABLE DE DECISIÓN.
     for (let j = 1; j <= numVars; j++) {
-        html += `<input type="number" id="z-c${j}" class="input-simplex-coeff" placeholder="0">
+        html += `<input type="number" id="z-c${j}" class="input-simplex-coeff">
                  <span style="color:var(--text-muted); margin-right:10px;">X<sub>${j}</sub> ${j < numVars ? '+' : ''}</span>`;
     }
     html += `   </div>
@@ -98,19 +107,21 @@ function generarMatrizGranM() {
              <div class="constraints-setup">
                 <h4 style="color:var(--magenta-primary); margin-bottom:10px; font-size:14px;">Restricciones del Sistema</h4>`;
 
+    // GENERA COEFICIENTES, SIGNO Y RHS PARA CADA RESTRICCIÓN.
     for (let i = 1; i <= numConstraints; i++) {
         html += `<div class="matrix-row-simplex">
                     <span style="color:var(--text-muted); font-size:12px; min-width:30px;">R${i}:</span>`;
         for (let j = 1; j <= numVars; j++) {
-            html += `<input type="number" id="r${i}-c${j}" class="input-simplex-coeff" placeholder="0">
+            html += `<input type="number" id="r${i}-c${j}" class="input-simplex-coeff">
                      <span style="color:var(--text-muted); margin-right:10px;">X<sub>${j}</sub> ${j < numVars ? '+' : ''}</span>`;
         }
-        html += `   <select id="r${i}-sign" class="simplex-sign-select">
+        html += `           <select id="r${i}-sign" class="simplex-sign-select">
+            <option value="" selected disabled>Selecciona</option>
                         <option value="<=">&le;</option>
                         <option value=">=">&ge;</option>
                         <option value="=">=</option>
                     </select>
-                    <input type="number" id="r${i}-rhs" class="input-simplex-coeff" placeholder="0" style="margin-left:10px; text-align:center; width:85px;">
+                    <input type="number" id="r${i}-rhs" class="input-simplex-coeff" style="margin-left:10px; text-align:center; width:85px;">
                  </div>`;
     }
     html += `</div>`;
@@ -120,11 +131,13 @@ function generarMatrizGranM() {
     DOM.resultsPanel.style.display = 'none';
 }
 
-// =========================================================================
-// 2. MOTOR ALGEBRAICO PRINCIPAL: MÉTODO DE LA GRAN M
-// =========================================================================
+// =====================================================
+// BLOQUE 3: CÓDIGO PRINCIPAL DEL ALGORITMO
+// =====================================================
+// EL LISTENER VALIDA EL MODELO, EJECUTA GRAN M Y ACTUALIZA RESULTADOS E ITERACIONES.
 if (DOM.btnCalculateSimplex) {
     DOM.btnCalculateSimplex.addEventListener('click', () => {
+        // DESCARTA RESULTADOS PREVIOS Y COMPRUEBA QUE LA MATRIZ ESTÉ GENERADA Y VIGENTE.
         invalidarResultados();
         if (numVars < 1 || numConstraints < 1) {
             showError('Genera la matriz del modelo antes de calcular.');
@@ -134,24 +147,40 @@ if (DOM.btnCalculateSimplex) {
             showError('Las dimensiones cambiaron. Genera nuevamente la matriz antes de calcular.');
             return;
         }
-        const type = DOM.optimizationType.value; // "MAX" o "MIN"
+        // REQUIERE COEFICIENTES Y LADOS DERECHOS NUMÉRICOS, SIGNOS Y SENTIDO DE OPTIMIZACIÓN.
+        const numericInputs = Array.from(DOM.simplexModelWrapper.querySelectorAll('input[type="number"]'));
+        if (numericInputs.some(input => input.value.trim() === '' || !Number.isFinite(Number(input.value)))) {
+            showError('Completa todos los coeficientes y lados derechos antes de calcular.');
+            return;
+        }
+        const signInputs = Array.from(DOM.simplexModelWrapper.querySelectorAll('.simplex-sign-select'));
+        if (signInputs.some(input => input.value === '')) {
+            showError('Selecciona el signo de cada restricción antes de calcular.');
+            return;
+        }
+        if (!DOM.optimizationType.value) {
+            showError('Selecciona maximizar o minimizar antes de calcular.');
+            return;
+        }
+        const type = DOM.optimizationType.value;
         
+        // PREPARA LAS LISTAS DE VARIABLES, SIGNOS Y DATOS DE RESTRICCIONES.
         let slackSurplusVars = [];
         let artificialVars = [];
         let constraintTypes = [];
         const constraints = [];
         
-        // Identificar variables adicionales por cada tipo de restricción
+        // CLASIFICA CADA RESTRICCIÓN, NORMALIZA RHS NEGATIVO Y DETERMINA VARIABLES AUXILIARES.
         for (let i = 1; i <= numConstraints; i++) {
             const signSelect = document.getElementById(`r${i}-sign`);
-            let sign = signSelect ? signSelect.value : '<=';
+            let sign = signSelect.value;
             const coefficients = Array.from({ length: numVars }, (_, j) => {
                 const value = parseFloat(document.getElementById(`r${i}-c${j + 1}`).value);
-                return Number.isNaN(value) ? 0 : value;
+                return value;
             });
             let rhs = parseFloat(document.getElementById(`r${i}-rhs`).value);
-            if (Number.isNaN(rhs)) rhs = 0;
 
+            // CAMBIA EL SIGNO DE LA FILA Y REVIERTE LA DESIGUALDAD SI RHS ES NEGATIVO.
             if (rhs < 0) {
                 coefficients.forEach((value, j) => { coefficients[j] = -value; });
                 rhs = -rhs;
@@ -162,6 +191,7 @@ if (DOM.btnCalculateSimplex) {
             constraintTypes.push(sign);
             constraints.push({ coefficients, rhs });
 
+            // ASIGNA VARIABLES DE HOLGURA, EXCESO Y ARTIFICIALES SEGÚN EL SIGNO.
             if (sign === '<=') {
                 slackSurplusVars.push({ type: 'slack', constraintIndex: i });
             } else if (sign === '>=') {
@@ -172,6 +202,7 @@ if (DOM.btnCalculateSimplex) {
             }
         }
 
+        // CREA LOS ENCABEZADOS PARA DECISIÓN, HOLGURA/EXCESO Y ARTIFICIALES.
         let headers = [];
         for (let j = 1; j <= numVars; j++) headers.push(`X${j}`);
         
@@ -187,13 +218,13 @@ if (DOM.btnCalculateSimplex) {
             headers.push(v.name);
         });
 
-        const totalCols = headers.length + 1; // +1 para columna RHS
-        const totalRows = numConstraints + 1; // +1 para fila Z
+        const totalCols = headers.length + 1; // +1 PARA COLUMNA RHS
+        const totalRows = numConstraints + 1; // +1 PARA FILA Z
 
         let tableau = Array(totalRows).fill(0).map(() => Array(totalCols).fill(0));
         let basis = [];
 
-        // Llenado de matriz con coeficientes y lados derechos
+        // ARMA LAS FILAS DEL TABLEAU Y ESTABLECE UNA BASE INICIAL CON VARIABLES AUXILIARES.
         for (let i = 0; i < numConstraints; i++) {
             for (let j = 0; j < numVars; j++) {
                 tableau[i][j] = constraints[i].coefficients[j];
@@ -203,6 +234,7 @@ if (DOM.btnCalculateSimplex) {
 
             const sign = constraintTypes[i];
 
+            // INSERTA LAS COLUMNAS AUXILIARES QUE CORRESPONDEN A LA RESTRICCIÓN.
             if (sign === '<=') {
                 const sObj = slackSurplusVars.find(s => s.constraintIndex === i + 1);
                 const colIdx = headers.indexOf(sObj.name);
@@ -223,20 +255,20 @@ if (DOM.btnCalculateSimplex) {
         }
         basis.push("Z");
 
-        // Fila Z: Función Objetivo
+        // CODIFICA LA FUNCIÓN OBJETIVO EN LA FILA Z SEGÚN SU SENTIDO DE OPTIMIZACIÓN.
         for (let j = 0; j < numVars; j++) {
             let val = parseFloat(document.getElementById(`z-c${j+1}`).value);
-            let coeff = isNaN(val) ? 0 : val;
+            let coeff = val;
             tableau[totalRows - 1][j] = (type === "MAX") ? -coeff : coeff;
         }
 
-        // Penalización M para variables artificiales
+        // APLICA LA PENALIZACIÓN BIG_M A CADA VARIABLE ARTIFICIAL EN LA FILA Z.
         artificialVars.forEach(r => {
             const colIdx = headers.indexOf(r.name);
             tableau[totalRows - 1][colIdx] = BIG_M;
         });
 
-        // Acondicionamiento Gauss-Jordan de la fila Z inicial
+        // ELIMINA DE LA FILA Z LOS COEFICIENTES DE ARTIFICIALES BÁSICAS MEDIANTE GAUSS-JORDAN.
         for (let i = 0; i < numConstraints; i++) {
             const currentBasisVar = basis[i];
             if (currentBasisVar.startsWith("R")) {
@@ -247,7 +279,7 @@ if (DOM.btnCalculateSimplex) {
             }
         }
 
-        // Guardar iteración inicial
+        // GUARDA LA TABLA INICIAL Y LA BASE PARA EL RENDERIZADO PASO A PASO.
         simplexSteps = [{
             matrix: cloneMatrix(tableau),
             basis: [...basis],
@@ -257,15 +289,16 @@ if (DOM.btnCalculateSimplex) {
             ratios: Array(numConstraints).fill(null)
         }];
 
-        // Bucle de iteraciones Simplex
         let isOptimal = false;
         let currentIter = 0;
         const maxLoop = 50;
 
+        // REPITE PIVOTEOS HASTA OPTIMALIDAD O HASTA LLEGAR AL MÁXIMO DE ITERACIONES.
         while (!isOptimal && currentIter < maxLoop) {
             let lastRow = tableau[totalRows - 1];
             let pivotCol = -1;
 
+            // ELIGE LA COLUMNA PIVOTE CON EL COSTO REDUCIDO MÁS NEGATIVO DE LA FILA Z.
             let minVal = -1e-6;
             for (let j = 0; j < totalCols - 1; j++) {
                 if (lastRow[j] < minVal) {
@@ -274,12 +307,13 @@ if (DOM.btnCalculateSimplex) {
                 }
             }
 
+            // SIN COSTOS REDUCIDOS NEGATIVOS, LA SOLUCIÓN ACTUAL ES ÓPTIMA.
             if (pivotCol === -1) {
                 isOptimal = true;
                 break;
             }
 
-            // Prueba de la razón mínima
+            // APLICA LA PRUEBA DE RAZÓN MÍNIMA USANDO SOLO COEFICIENTES POSITIVOS.
             let pivotRow = -1;
             let minRatio = Infinity;
             let currentRatios = Array(numConstraints).fill(null);
@@ -297,24 +331,27 @@ if (DOM.btnCalculateSimplex) {
                 }
             }
 
+            // SI NO EXISTE FILA PIVOTE, LA FUNCIÓN OBJETIVO NO ESTÁ ACOTADA.
             if (pivotRow === -1) {
                 showError("El modelo no está acotado. La solución óptima tiende al infinito.");
                 return;
             }
 
+            // REGISTRA EL PIVOTE Y SUS RAZONES EN LA TABLA QUE SE MOSTRARÁ.
             simplexSteps[simplexSteps.length - 1].pivotColIndex = pivotCol;
             simplexSteps[simplexSteps.length - 1].pivotRowIndex = pivotRow;
             simplexSteps[simplexSteps.length - 1].ratios = [...currentRatios];
 
-            // Cambio de base
+            // SUSTITUYE LA VARIABLE SALIENTE EN LA BASE POR LA VARIABLE ENTRANTE.
             basis[pivotRow] = headers[pivotCol];
 
-            // Operaciones Gauss-Jordan
+            // NORMALIZA LA FILA PIVOTE ANTES DE LAS OPERACIONES GAUSS-JORDAN.
             let pivotElement = tableau[pivotRow][pivotCol];
             for (let j = 0; j < totalCols; j++) {
                 tableau[pivotRow][j] /= pivotElement;
             }
 
+            // APLICA OPERACIONES GAUSS-JORDAN A TODAS LAS FILAS EXCEPTO LA FILA PIVOTE.
             for (let i = 0; i < totalRows; i++) {
                 if (i !== pivotRow) {
                     let factor = tableau[i][pivotCol];
@@ -326,6 +363,7 @@ if (DOM.btnCalculateSimplex) {
 
             currentIter++;
 
+            // ALMACENA EL TABLEAU OBTENIDO PARA EL SIGUIENTE PASO DEL ALGORITMO.
             simplexSteps.push({
                 matrix: cloneMatrix(tableau),
                 basis: [...basis],
@@ -336,7 +374,7 @@ if (DOM.btnCalculateSimplex) {
             });
         }
 
-        // Verificación de infactibilidad
+        // VERIFICA INFACTIBILIDAD SI UNA ARTIFICIAL PERMANECE BÁSICA CON RHS NO CERO.
         let isInfeasible = false;
         for (let i = 0; i < numConstraints; i++) {
             if (basis[i].startsWith("R") && Math.abs(tableau[i][totalCols - 1]) > 1e-4) {
@@ -345,6 +383,7 @@ if (DOM.btnCalculateSimplex) {
             }
         }
 
+        // AJUSTA EL SIGNO DE Z EN MAXIMIZACIÓN Y PUBLICA EL ESTADO FINAL.
         let finalZ = tableau[totalRows - 1][totalCols - 1];
         if (type === "MAX") finalZ = -finalZ;
 
@@ -364,10 +403,12 @@ if (DOM.btnCalculateSimplex) {
     });
 }
 
-// =========================================================================
-// 3. RENDERIZADO Y AUXILIARES
-// =========================================================================
+// =====================================================
+// BLOQUE 4: RENDERIZADO Y AUXILIARES
+// =====================================================
+// RENDERIZA LA TABLA SELECCIONADA; NO RECIBE NI DEVUELVE VALORES Y ACTUALIZA EL DOM.
 function renderPasoActual() {
+    // TERMINA SI NO EXISTEN ITERACIONES QUE MOSTRAR.
     if (simplexSteps.length === 0) return;
 
     const iter = simplexSteps[currentStepIndex];
@@ -377,6 +418,7 @@ function renderPasoActual() {
         DOM.iterationCounter.innerText = `TABLA: ${currentStepIndex} de ${totalSteps} ${currentStepIndex === totalSteps ? '(FINAL)' : ''}`;
     }
 
+    // ACTUALIZA LOS CONTROLES DE NAVEGACIÓN SEGÚN LA POSICIÓN ACTUAL.
     if (DOM.btnPrevStep) {
         DOM.btnPrevStep.style.opacity = currentStepIndex === 0 ? "0.3" : "1";
         DOM.btnPrevStep.style.pointerEvents = currentStepIndex === 0 ? "none" : "auto";
@@ -393,6 +435,7 @@ function renderPasoActual() {
                     <tr style="border-bottom: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.02);">
                         <th style="padding: 12px; color: var(--text-muted); font-size:13px;">Base</th>`;
     
+    // RENDERIZA ENCABEZADOS Y CUERPO, INCLUYENDO BASE, RHS Y RAZONES.
     iter.headers.forEach(h => {
         let color = h.startsWith("R") ? "var(--magenta-primary)" : "var(--text-main)";
         html += `<th style="padding: 12px; color: ${color}; font-weight: 600; font-size:13px;">${h}</th>`;
@@ -404,6 +447,7 @@ function renderPasoActual() {
                 </thead>
                 <tbody>`;
 
+    // RECORRE TODAS LAS FILAS PARA MOSTRAR SUS VALORES Y RESALTAR EL PIVOTE.
     for (let i = 0; i < iter.matrix.length; i++) {
         const isZRow = (i === iter.matrix.length - 1);
         const isPivotRow = (i === iter.pivotRowIndex);
@@ -414,6 +458,7 @@ function renderPasoActual() {
                         ${iter.basis[i]}
                     </td>`;
 
+        // ASIGNA ESTILOS DE PIVOTE Y FORMATEA CADA CELDA NUMÉRICA.
         for (let j = 0; j < iter.matrix[i].length; j++) {
             const isPivotCol = (j === iter.pivotColIndex);
             let cellClass = '';
@@ -448,10 +493,12 @@ function renderPasoActual() {
     }
 }
 
+// COPIA UNA MATRIZ POR FILAS; RECIBE UNA MATRIZ Y RETORNA UNA COPIA INDEPENDIENTE.
 function cloneMatrix(matrix) {
     return matrix.map(row => [...row]);
 }
 
+// FORMATEA NÚMEROS Y REPRESENTA LA CONSTANTE PENALIZADORA COMO M; RETORNA UNA CADENA.
 function formatNum(num) {
     if (Math.abs(num) < 1e-5) return "0";
     if (Math.abs(num - BIG_M) < 1000) return "M";
@@ -459,6 +506,7 @@ function formatNum(num) {
     return Number.isInteger(num) ? num.toString() : num.toFixed(2);
 }
 
+// MUESTRA EL MENSAJE EN EL MODAL O EN ALERT; RECIBE EL TEXTO Y NO DEVUELVE VALOR.
 function showError(msg) {
     if (DOM.errorMessage && DOM.errorModal) {
         DOM.errorMessage.innerText = msg;
@@ -468,6 +516,7 @@ function showError(msg) {
     }
 }
 
+// REINICIA FORMULARIO, PANELES Y PASOS; NO RECIBE NI DEVUELVE VALORES.
 function reiniciarModulo() {
     if (DOM.variableCount) DOM.variableCount.value = '';
     if (DOM.constraintCount) DOM.constraintCount.value = '';

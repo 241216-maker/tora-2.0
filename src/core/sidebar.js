@@ -1,22 +1,18 @@
 // src/core/sidebar.js
 
-// Esperamos de forma segura a que todo el HTML esté cargado en memoria
+// ESPERAMOS A QUE TODO EL HTML ESTÉ CARGADO EN MEMORIA.
 document.addEventListener("DOMContentLoaded", () => {
     const container = document.getElementById('sidebar-container');
     
-    // Si el contenedor no existe en esta página, evitamos el error y salimos limpiamente
+    // SI EL CONTENEDOR NO EXISTE EN ESTA PÁGINA, SALIMOS SIN MODIFICAR EL DOM.
     if (!container) return;
 
-    // Detectamos la ubicación del archivo de forma infalible
-    const isInSubfolder = window.location.pathname.includes('/pages/') || 
-                          window.location.pathname.includes('/networks/') || 
-                          window.location.pathname.includes('/linear_programming/');
+    // RESUELVE LOS ENLACES SEGÚN SI EL SIDEBAR SE CARGA DESDE UNA PÁGINA DE ALGORITMO.
+    const isAlgorithmPage = window.location.pathname.includes('/algorithm_html/');
+    const rootPath = isAlgorithmPage ? '../../' : './';
+    const modulesPath = isAlgorithmPage ? './' : './src/algorithm_html/';
 
-    // Configuración limpia de enlaces dinámicos
-    const rootPath = isInSubfolder ? '../../' : './';
-    const pagesPath = isInSubfolder ? '../' : './src/pages/';
-
-    // Guardamos el marcado limpio del menú lateral
+    // GUARDA EL MARCADO DEL MENÚ LATERAL.
     const sidebarHTML = `
         <aside class="sidebar" id="app-sidebar">
             <div class="sidebar-header">
@@ -40,9 +36,10 @@ document.addEventListener("DOMContentLoaded", () => {
                         <i class="ph ph-graph nav-icon"></i> Optimización de Redes
                     </span>
                     <div class="sub-nav">
-                        <a href="${isInSubfolder ? '../networks/dijkstra.html' : './src/pages/dijkstra.html'}" class="sub-nav-item">
-                            Algoritmo de Dijkstra
-                        </a>
+                        <a href="${modulesPath}dijkstra.html" class="sub-nav-item">Algoritmo de Dijkstra</a>
+                        <a href="${modulesPath}Minima_Expancion.html" class="sub-nav-item">Árbol de Expansión Mínima</a>
+                        <a href="${modulesPath}FlujoMaximo.html" class="sub-nav-item">Flujo Máximo</a>
+                        <a href="${modulesPath}CPM.html" class="sub-nav-item">CPM</a>
                     </div>
                 </div>
 
@@ -51,15 +48,28 @@ document.addEventListener("DOMContentLoaded", () => {
                         <i class="ph ph-line-segments nav-icon"></i> Programación Lineal
                     </span>
                     <div class="sub-nav">
-                        <a href="${isInSubfolder ? '../linear_programming/simplex.html' : './src/pages/simplex.html'}" class="sub-nav-item active">
-                            Método Simplex Primal
-                        </a>
+                        <a href="${modulesPath}simplex.html" class="sub-nav-item">Método Simplex</a>
+                        <a href="${modulesPath}metodogranM.html" class="sub-nav-item">Método de la Gran M</a>
+                        <a href="${modulesPath}dosfases.html" class="sub-nav-item">Método de Dos Fases</a>
+                        <a href="${modulesPath}metodografico.html" class="sub-nav-item">Método Gráfico</a>
+                    </div>
+                </div>
+
+                <div class="nav-group">
+                    <span class="nav-item-static">
+                        <i class="ph ph-truck nav-icon"></i> Transporte y Asignación
+                    </span>
+                    <div class="sub-nav">
+                        <a href="${modulesPath}transporte.html" class="sub-nav-item">Transporte</a>
+                        <a href="${modulesPath}hungaro.html" class="sub-nav-item">Método Húngaro</a>
+                        <a href="${modulesPath}MAV.html" class="sub-nav-item">Aproximación de Vogel</a>
+                        <a href="${modulesPath}CostoMinimo.html" class="sub-nav-item">Costo Mínimo</a>
                     </div>
                 </div>
             </nav>
         </aside>
     `;
 
-    // Inyectamos el menú de manera segura
+    // INYECTA EL MENÚ EN EL CONTENEDOR DISPONIBLE.
     container.innerHTML = sidebarHTML;
 });

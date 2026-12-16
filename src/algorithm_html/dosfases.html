@@ -5,20 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TORA Advanced | Método de Dos Fases</title>
     
-    <!-- Fuentes -->
+    <!-- FUENTES -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     
-    <!-- Iconos Phosphor -->
+    <!-- ICONOS PHOSPHOR -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css">
 
-    <!-- Renderizado Matemático (KaTeX) -->
+    <!-- RENDERIZADO MATEMÁTICO (KATEX) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
 
-    <!-- Estilos de la aplicación -->
+    <!-- ESTILOS DE LA APLICACIÓN -->
     <link rel="stylesheet" href="../index.css">       
     <link rel="stylesheet" href="../styles/simplex.css">
     <link rel="stylesheet" href="../styles/dosfases.css">
@@ -42,7 +42,6 @@
         <header class="workspace-header">
             <div class="welcome-box">
                 <h1>Método de Dos Fases</h1>
-                <p>Elimina errores de redondeo sustituyendo la constante <strong>M</strong>. La Fase I evalúa la factibilidad (r = 0) y la Fase II optimiza el modelo original.</p>
             </div>
         </header>
 
@@ -51,7 +50,7 @@
             <!-- COLUMNA IZQUIERDA: CONFIGURACIÓN, MATRIZ Y RESULTADOS -->
             <div class="workspace-left-column">
                 
-                <!-- Tarjeta 1: Configuración del Modelo -->
+                <!-- TARJETA 1: CONFIGURACIÓN DEL MODELO -->
                 <section class="action-card active-card">
                     <div class="card-header">
                         <div class="card-icon setup-icon text-cyan">
@@ -62,23 +61,21 @@
                     <div class="card-body">
                         <div class="card-title-row">
                             <h3>Configuración del Modelo</h3>
-                            <button id="btn-load-example" class="btn-preset-example" title="Cargar ejemplo con =, >= y <=">
-                                <i class="ph ph-lightning"></i> Cargar Ejemplo Libros
-                            </button>
                         </div>
 
                         <div class="setup-form-row">
                             <div class="input-group">
                                 <label for="variable-count">Variables de Decisión (X<sub>j</sub>):</label>
-                                <input type="number" id="variable-count" min="1" max="10" placeholder="Ej. 2" class="input-simplex-coeff input-full-left">
+                                <input type="number" id="variable-count" min="1" max="10" class="input-simplex-coeff input-full-left">
                             </div>
                             <div class="input-group">
                                 <label for="constraint-count">Número de Restricciones:</label>
-                                <input type="number" id="constraint-count" min="1" max="10" placeholder="Ej. 3" class="input-simplex-coeff input-full-left">
+                                <input type="number" id="constraint-count" min="1" max="10" class="input-simplex-coeff input-full-left">
                             </div>
                             <div class="input-group">
                                 <label for="optimization-type">Objetivo del Modelo:</label>
                                 <select id="optimization-type" class="simplex-sign-select select-full">
+                                    <option value="" selected disabled>Selecciona</option>
                                     <option value="MIN">Minimizar (MIN)</option>
                                     <option value="MAX">Maximizar (MAX)</option>
                                 </select>
@@ -95,7 +92,7 @@
                     </div>
                 </section>
 
-                <!-- Tarjeta 2: Formulario de Matriz Dinámica -->
+                <!-- TARJETA 2: FORMULARIO DE MATRIZ DINÁMICA -->
                 <section id="matrix-section" class="action-card active-card display-none">
                     <div class="card-header">
                         <div class="card-icon matrix-icon text-magenta">
@@ -105,9 +102,6 @@
                     </div>
                     <div class="card-body">
                         <h3>Coeficientes del Sistema</h3>
-                        <p class="section-description">
-                            En la <strong>Fase I</strong> se construirá automáticamente la función de minimización de variables artificiales.
-                        </p>
                         
                         <div id="two-phase-model-wrapper"></div>
                         
@@ -119,7 +113,7 @@
                     </div>
                 </section>
 
-                <!-- Tarjeta 3: Panel de Resultados e Iteraciones -->
+                <!-- TARJETA 3: PANEL DE RESULTADOS E ITERACIONES -->
                 <section id="results-panel" class="action-card active-card display-none border-cyan">
                     <div class="card-header">
                         <div class="card-icon success-icon text-cyan">
@@ -129,7 +123,7 @@
                     </div>
                     <div class="card-body">
                         
-                        <!-- Resumen Visual del Resultado -->
+                        <!-- RESUMEN VISUAL DEL RESULTADO -->
                         <div class="summary-box-twophase">
                             <div class="summary-item">
                                 <span class="summary-label">Resultado Fase I (r<sub>min</sub>):</span>
@@ -142,7 +136,7 @@
                             </div>
                         </div>
 
-                        <!-- Selector de Fases (Tabs UX) -->
+                        <!-- SELECTOR DE FASES (TABS UX) -->
                         <div class="phase-tabs-container">
                             <button id="tab-phase-1" class="phase-tab active">
                                 <span class="phase-badge phase-badge-I">FASE I</span> Minimización de r
@@ -152,19 +146,17 @@
                             </button>
                         </div>
 
-                        <!-- Leyenda de variables -->
+                        <!-- LEYENDA DE VARIABLES -->
                         <div class="variables-legend mt-15">
                             <span class="legend-item"><span class="legend-color decision"></span> Decisión (X<sub>j</sub>)</span>
                             <span class="legend-item"><span class="legend-color slack"></span> Holgura/Exceso (S<sub>i</sub>)</span>
                             <span class="legend-item"><span class="legend-color artificial"></span> Artificial (R<sub>i</sub>)</span>
                         </div>
 
-                        <!-- Banner Informativo de Transición entre Fases -->
+                        <!-- BANNER INFORMATIVO DE TRANSICIÓN ENTRE FASES -->
                         <div id="phase-transition-banner" class="phase-transition-card display-none">
                             <div class="transition-icon"><i class="ph ph-arrows-split"></i></div>
-                            <div class="transition-text">
-                                <strong>Transición a Fase II alcanzada:</strong> Dado que r<sub>min</sub> = 0, el problema es factible. Se han eliminado todas las columnas de variables artificiales (R<sub>i</sub>) y restaurado la función objetivo original Z.
-                            </div>
+                            <div class="transition-text"></div>
                         </div>
 
                         <div class="table-section mt-15">
@@ -186,58 +178,6 @@
                 </section>
 
             </div>
-
-            <!-- COLUMNA DERECHA: GUÍA TEÓRICA Y PASOS -->
-            <aside class="workspace-right-column">
-                <div class="action-card sidebar-guide-card">
-                    <div class="card-header">
-                        <div class="card-icon info-icon text-cyan">
-                            <i class="ph ph-git-fork"></i>
-                        </div>
-                        <span class="badge-status online text-cyan">Estructura de Dos Fases</span>
-                    </div>
-                    <div class="card-body">
-                        <h3 class="guide-title">¿Por qué Usar Dos Fases?</h3>
-                        <p class="guide-description">
-                            Evita errores numéricos de desbordamiento en computadoras causados por la constante gigante M.
-                        </p>
-                        
-                        <div class="tips-stack">
-                            
-                            <div class="tip-item cyan-border">
-                                <span class="tip-tag cyan">FASE I: PRUEBA DE FACTIBILIDAD</span>
-                                <p class="rule-body">
-                                    Se minimiza la función auxiliar r = R₁ + R₂ + ... + R<sub>k</sub>.
-                                </p>
-                                <ul class="rule-list">
-                                    <li>Si r<sub>min</sub> &gt; 0: <strong>Infactible</strong> (Se detiene).</li>
-                                    <li>Si r<sub>min</sub> = 0: <strong>Factible</strong> (Pasa a Fase II).</li>
-                                </ul>
-                            </div>
-
-                            <div class="tip-item magenta-border">
-                                <span class="tip-tag magenta">TRANSICIÓN DE MATRIZ</span>
-                                <p class="rule-body">
-                                    Se eliminan por completo las columnas R<sub>i</sub> de la tabla final de la Fase I.
-                                </p>
-                            </div>
-
-                            <div class="tip-item cyan-border">
-                                <span class="tip-tag cyan">FASE II: OPTIMIZACIÓN REAL</span>
-                                <p class="rule-body">
-                                    Se reintroduce la función Z original, se acondiciona el renglón Z con la base actual y se aplica Simplex Primal estándar.
-                                </p>
-                            </div>
-
-                        </div>
-
-                        <div class="decorative-chart-placeholder">
-                            <span class="chart-tag">Sin constante M &rarr; Alta Precisión Flotante</span>
-                            <div class="chart-line-glow"></div>
-                        </div>
-                    </div>
-                </div>
-            </aside>
 
         </div>
     </div>

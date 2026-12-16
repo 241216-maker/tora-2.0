@@ -1,4 +1,10 @@
+// MÓDULO MAV: MÉTODO DE APROXIMACIÓN DE VOGEL PARA TRANSPORTE
+// =====================================================
+// BLOQUE 1: DOM, LECTURA Y VALIDACIÓN DE DATOS
+// =====================================================
+// INICIALIZA REFERENCIAS Y CONTROLADORES CUANDO EL DOM ESTÁ DISPONIBLE.
 document.addEventListener('DOMContentLoaded', () => {
+    // CAPTURA CAMPOS, BOTONES Y CONTENEDORES DE ENTRADA Y RESULTADOS.
     const inputs = {
         numOrigins: document.getElementById('num-origins'),
         numDests: document.getElementById('num-destinations'),
@@ -10,6 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
         iterationsContainer: document.getElementById('iterations-container')
     };
 
+    // LEE Y VALIDA UN CAMPO NUMÉRICO; RECIBE ID Y ETIQUETA Y DEVUELVE EL VALOR.
     function leerValor(id, etiqueta) {
         const input = document.getElementById(id);
         const texto = input.value.trim();
@@ -20,6 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return valor;
     }
 
+    // OCULTA RESULTADOS Y RESTABLECE LA MÉTRICA CUANDO CAMBIAN LOS DATOS.
     function invalidarResultados() {
         inputs.resultsPanel.style.display = 'none';
         inputs.costOutput.textContent = '—';
@@ -29,7 +37,10 @@ document.addEventListener('DOMContentLoaded', () => {
     inputs.numOrigins.addEventListener('input', invalidarResultados);
     inputs.numDests.addEventListener('input', invalidarResultados);
 
-    // 1. GENERAR MATRIZ EN PANTALLA
+    // =====================================================
+    // BLOQUE 2: GENERACIÓN DE LA MATRIZ
+    // =====================================================
+    // VALIDA DIMENSIONES Y GENERA CAMPOS VACÍOS DE COSTOS, OFERTA Y DEMANDA.
     inputs.btnGenerate.addEventListener('click', () => {
         const rows = Number(inputs.numOrigins.value);
         const cols = Number(inputs.numDests.value);
@@ -41,10 +52,12 @@ document.addEventListener('DOMContentLoaded', () => {
             return alert('Indica entre 1 y 10 orígenes y destinos.');
         }
 
+        // CREA CABECERAS Y CAMPOS DE COSTO PARA LAS DIMENSIONES SELECCIONADAS.
         let tableHTML = '<table class="cost-matrix"><thead><tr><th></th>';
         for (let j = 0; j < cols; j++) tableHTML += `<th>${j + 1}</th>`;
         tableHTML += '<th>OFERTA</th></tr></thead><tbody>';
 
+        // AÑADE UNA FILA DE COSTOS Y OFERTA PARA CADA ORIGEN.
         for (let i = 0; i < rows; i++) {
             tableHTML += `<tr><th>${i + 1}</th>`;
             for (let j = 0; j < cols; j++) {
@@ -53,6 +66,7 @@ document.addEventListener('DOMContentLoaded', () => {
             tableHTML += `<td><input type="number" class="cell-supply" id="sup-${i}" min="0"></td></tr>`;
         }
 
+        // AÑADE LA FILA DE DEMANDA Y CIERRA LA TABLA.
         tableHTML += `<tr><th>DEMANDA</th>`;
         for (let j = 0; j < cols; j++) {
             tableHTML += `<td><input type="number" class="cell-demand" id="dem-${j}" min="0"></td>`;
@@ -63,8 +77,12 @@ document.addEventListener('DOMContentLoaded', () => {
         inputs.btnCalculate.style.display = 'block';
     });
 
-    // 2. LÓGICA MAV (Con Reglas Exactas)
+    // =====================================================
+    // BLOQUE 3: CÓDIGO PRINCIPAL DEL ALGORITMO
+    // =====================================================
+    // LEE DATOS Y EJECUTA LAS ASIGNACIONES DE VOGEL; ACTUALIZA RESULTADOS E ITERACIONES.
     inputs.btnCalculate.addEventListener('click', () => {
+        // EXIGE DIMENSIONES Y UNA MATRIZ GENERADA QUE COINCIDAN.
         const rows = Number(inputs.numOrigins.value);
         const cols = Number(inputs.numDests.value);
         invalidarResultados();
@@ -76,6 +94,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return alert('Genera la matriz con dimensiones válidas antes de calcular.');
         }
 
+        // LEE COSTOS, OFERTAS Y DEMANDAS, RECHAZANDO CAMPOS VACÍOS.
         let costs = [];
         let supply = [];
         let demand = [];
@@ -97,6 +116,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return alert(error.message);
         }
 
+        // VERIFICA BALANCE Y TOTALES POSITIVOS ANTES DE INICIAR.
         let totalSupply = supply.reduce((a, b) => a + b, 0);
         let totalDemand = demand.reduce((a, b) => a + b, 0);
         if (!Number.isFinite(totalSupply) || !Number.isFinite(totalDemand) || totalSupply <= 0 || totalDemand <= 0) {
@@ -106,6 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return alert(`Problema No Balanceado. Oferta: ${totalSupply} | Demanda: ${totalDemand}. Balancea agregando ficticios.`);
         }
 
+        // INICIALIZA ASIGNACIONES, FILAS Y COLUMNAS ACTIVAS E HISTORIAL.
         let allocation = Array(rows).fill(0).map(() => Array(cols).fill(null));
         let activeRows = Array.from({length: rows}, (_, i) => i);
         let activeCols = Array.from({length: cols}, (_, i) => i);
@@ -113,16 +134,17 @@ document.addEventListener('DOMContentLoaded', () => {
         let iterationHistory = [];
         let stepCount = 1;
 
-        // Función de penalización (Paso 1)
+        // CALCULA LA DIFERENCIA ENTRE LOS DOS COSTOS MENORES DE UNA FILA O COLUMNA.
         function getPenalty(elements) {
             if (elements.length === 0) return null;
-            if (elements.length === 1) return null; // Si queda 1, no hay penalización, se usa Costo Mínimo.
+            if (elements.length === 1) return null;
             let sorted = [...elements].sort((a, b) => a.cost - b.cost);
             return sorted[1].cost - sorted[0].cost;
         }
 
-        // BUCLE PRINCIPAL (Pasos 1, 2 y 3)
+        // ITERA MIENTRAS QUEDEN ORÍGENES Y DESTINOS ACTIVOS.
         while (activeRows.length > 0 && activeCols.length > 0) {
+            // PREPARA LAS PENALIZACIONES Y EL DESTINO CON LA MAYOR PENALIZACIÓN.
             let rowPens = {};
             let colPens = {};
             let maxPenalty = -1;
@@ -130,11 +152,11 @@ document.addEventListener('DOMContentLoaded', () => {
             let targetIndex = -1;
             let isMinCostMode = false;
 
-            // Paso 3 (b) y (c): Si queda solo una fila o columna, aplicamos Costo Mínimo.
+            // CAMBIA A COSTO MÍNIMO CUANDO SOLO QUEDA UNA FILA O COLUMNA.
             if (activeRows.length === 1 || activeCols.length === 1) {
                 isMinCostMode = true;
             } else {
-                // Paso 1: Calcular Penalizaciones
+                // CALCULA PENALIZACIONES PARA FILAS Y COLUMNAS ACTIVAS.
                 for (let r of activeRows) {
                     let activeCells = activeCols.map(c => costs[r][c]);
                     let pen = getPenalty(activeCells);
@@ -149,11 +171,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
+            // ELIGE LA CELDA DE MENOR COSTO EN LA FILA/COLUMNA ELEGIDA O EN TODA LA MATRIZ RESTANTE.
             let minC = Infinity;
             let selR = -1, selC = -1;
 
             if (isMinCostMode) {
-                // Costo Mínimo directo sobre lo que queda
+                // BUSCA EL COSTO MÍNIMO ENTRE TODAS LAS CELDAS ACTIVAS.
                 for (let r of activeRows) {
                     for (let c of activeCols) {
                         if (costs[r][c].cost < minC) {
@@ -162,7 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
             } else {
-                // Seleccionar mínimo en la fila/columna de máxima penalización
+                // BUSCA EL COSTO MÍNIMO DENTRO DE LA FILA O COLUMNA SELECCIONADA.
                 if (targetType === 'row') {
                     for (let c of activeCols) {
                         if (costs[targetIndex][c].cost < minC) { minC = costs[targetIndex][c].cost; selR = targetIndex; selC = c; }
@@ -174,12 +197,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            // Asignación (Paso 2)
+            // ASIGNA EL MÍNIMO ENTRE OFERTA Y DEMANDA DISPONIBLES.
             let quantity = Math.min(supply[selR], demand[selC]);
             allocation[selR][selC] = quantity;
             totalCost += (quantity * minC);
             
-            // Guardar Snapshot ANTES de ajustar
+            // GUARDA LOS VALORES ANTERIORES Y LA ASIGNACIÓN DE ESTA ITERACIÓN.
             let snapshot = {
                 step: stepCount++,
                 isMinCostMode,
@@ -190,21 +213,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 eliminated: '', currentAllocations: JSON.parse(JSON.stringify(allocation))
             };
 
-            // Ajustar oferta y demanda
+            // DEDUCE LA ASIGNACIÓN DE LA OFERTA Y LA DEMANDA RESTANTES.
             supply[selR] -= quantity;
             demand[selC] -= quantity;
             if (Math.abs(supply[selR]) <= 1e-9) supply[selR] = 0;
             if (Math.abs(demand[selC]) <= 1e-9) demand[selC] = 0;
 
-            // Regla de Tache (Paso 2: Si se satisfacen al mismo tiempo, solo se tacha una)
+            // TACHA UNA FILA O COLUMNA AGOTADA Y REGISTRA CUÁL SE ELIMINA.
             if (supply[selR] === 0 && demand[selC] === 0) {
-                // Rompemos empate tachando la fila (dejando columna con demanda 0)
+                // EN CASO DE EMPATE, ELIMINA LA FILA.
                 activeRows = activeRows.filter(r => r !== selR);
                 snapshot.eliminated = `Fila ${selR + 1}`;
                 
-                // Paso 3 (a): Si fue la última y todo queda en 0, detenemos.
+                // FUERZA EL FIN CUANDO SOLO QUEDABA LA COLUMNA YA SATISFECHA.
                 if (activeRows.length === 0 && activeCols.length === 1) {
-                    activeCols = []; // Forzar parada
+                    activeCols = []; // FORZAR PARADA
                 }
             } else if (supply[selR] === 0) {
                 activeRows = activeRows.filter(r => r !== selR);
@@ -214,9 +237,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 snapshot.eliminated = `Columna ${selC + 1}`;
             }
 
+            // AGREGA LA ITERACIÓN COMPLETA AL HISTORIAL.
             iterationHistory.push(snapshot);
         }
 
+        // PUBLICA EL COSTO Y RENDERIZA EL HISTORIAL DE ASIGNACIONES.
         inputs.costOutput.textContent = `$${totalCost.toLocaleString()}`;
         renderTextbookIterations(iterationHistory, rows, cols, costs);
         
@@ -224,14 +249,18 @@ document.addEventListener('DOMContentLoaded', () => {
         inputs.resultsPanel.scrollIntoView({ behavior: 'smooth' });
     });
 
-    // 3. RENDERIZAR TABLAS ESTILO LIBRO DE TEXTO
+    // =====================================================
+    // BLOQUE 4: RENDERIZADO DE ITERACIONES
+    // =====================================================
+    // CONSTRUYE LAS TABLAS DE CADA ITERACIÓN; RECIBE HISTORIAL, DIMENSIONES Y COSTOS.
     function renderTextbookIterations(history, rows, cols, costs) {
         let html = '';
 
+        // RENDERIZA LA PENALIZACIÓN, CELDA ELEGIDA, ASIGNACIÓN Y TACHADO DE CADA PASO.
         history.forEach(iter => {
-            let desc = iter.isMinCostMode 
-                ? `Queda una sola fila/columna. Se aplica <b>Costo Mínimo</b>. Se asignan <b>${iter.quantity}</b> a la celda (${iter.selR + 1}, ${iter.selC + 1}). Se tacha la <b>${iter.eliminated}</b>.`
-                : `Penalización máxima: <b style="color:var(--primary-color)">${iter.maxPenalty}</b> en ${iter.targetType === 'row' ? 'Fila' : 'Columna'} ${iter.targetIndex + 1}. Se asignan <b>${iter.quantity}</b> a la celda de menor costo (${iter.selR + 1}, ${iter.selC + 1}). Se tacha la <b>${iter.eliminated}</b>.`;
+            let desc = iter.isMinCostMode
+                ? `Costo mínimo | Celda (${iter.selR + 1}, ${iter.selC + 1}) | Asignación: ${iter.quantity} | Tacha: ${iter.eliminated}`
+                : `Penalización: ${iter.maxPenalty} | ${iter.targetType === 'row' ? 'Fila' : 'Columna'} ${iter.targetIndex + 1} | Celda (${iter.selR + 1}, ${iter.selC + 1}) | Asignación: ${iter.quantity} | Tacha: ${iter.eliminated}`;
 
             let tableHTML = `<div class="iter-step-card">
                 <div class="iter-header">Iteración ${iter.step}</div>
@@ -246,7 +275,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 tableHTML += `<tr><th class="header-cell">${i+1}</th>`;
                 for (let j = 0; j < cols; j++) {
                     let isEliminatedPrev = !iter.activeR.includes(i) || !iter.activeC.includes(j);
-                    // Para sombrear la que se acaba de eliminar en este paso
+                    // PARA SOMBREAR LA QUE SE ACABA DE ELIMINAR EN ESTE PASO
                     let isEliminatedNow = (iter.eliminated.includes('Fila') && i === iter.selR) || (iter.eliminated.includes('Columna') && j === iter.selC);
                     let shadedClass = (isEliminatedPrev || isEliminatedNow) ? 'shaded-cell' : '';
                     
@@ -259,23 +288,23 @@ document.addEventListener('DOMContentLoaded', () => {
                                   </td>`;
                 }
                 
-                // Oferta
+                // OFERTA
                 tableHTML += `<td class="sup-dem-cell">${iter.sBefore[i]}</td>`;
                 
-                // Penalización Fila
+                // PENALIZACIÓN FILA
                 let p = iter.rowPens[i] !== undefined && iter.rowPens[i] !== null ? iter.rowPens[i] : (iter.activeR.includes(i) && !iter.isMinCostMode ? '-' : '');
                 let isMax = (!iter.isMinCostMode && iter.targetType === 'row' && iter.targetIndex === i);
                 tableHTML += `<td class="pen-cell" style="text-align:left; padding-left:15px;"><span class="${isMax ? 'pen-highlight' : ''}">${p}</span></td></tr>`;
             }
 
-            // Fila de Demanda
+            // FILA DE DEMANDA
             tableHTML += `<tr><th class="header-cell" style="text-align:left;">Penalización<br>en las columnas</th>`;
             for (let j = 0; j < cols; j++) {
                 tableHTML += `<td class="sup-dem-cell">${iter.dBefore[j]}</td>`;
             }
             tableHTML += `<td></td><td></td></tr>`;
 
-            // Fila de Penalización de Columnas
+            // FILA DE PENALIZACIÓN DE COLUMNAS
             tableHTML += `<tr><th></th>`;
             for (let j = 0; j < cols; j++) {
                 let p = iter.colPens[j] !== undefined && iter.colPens[j] !== null ? iter.colPens[j] : (iter.activeC.includes(j) && !iter.isMinCostMode ? '-' : '');

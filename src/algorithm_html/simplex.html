@@ -5,20 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TORA Advanced | Método Simplex</title>
     
-    <!-- Fuentes -->
+    <!-- FUENTES -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     
-    <!-- Iconos Phosphor -->
+    <!-- ICONOS PHOSPHOR -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css">
 
-    <!-- Renderizado Matemático (KaTeX) -->
+    <!-- RENDERIZADO MATEMÁTICO (KATEX) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
 
-    <!-- Estilos de la aplicación -->
+    <!-- ESTILOS DE LA APLICACIÓN -->
     <link rel="stylesheet" href="../index.css">       
     <link rel="stylesheet" href="../styles/simplex.css">    
 </head>
@@ -40,7 +40,6 @@
         <header class="workspace-header">
             <div class="welcome-box">
                 <h1>Método Simplex</h1>
-                <p>Optimización lineal algebraica de recursos y toma de decisiones.</p>
             </div>
         </header>
 
@@ -62,15 +61,16 @@
                         <div class="setup-form-row">
                             <div class="input-group">
                                 <label for="variable-count">Número de Variables:</label>
-                                <input type="number" id="variable-count" min="1" max="10" placeholder="Ej. 2" class="input-simplex-coeff">
+                                <input type="number" id="variable-count" min="1" max="10" class="input-simplex-coeff">
                             </div>
                             <div class="input-group">
                                 <label for="constraint-count">Número de Restricciones:</label>
-                                <input type="number" id="constraint-count" min="1" max="10" placeholder="Ej. 2" class="input-simplex-coeff">
+                                <input type="number" id="constraint-count" min="1" max="10" class="input-simplex-coeff">
                             </div>
                             <div class="input-group">
                                 <label for="optimization-type">Objetivo del Modelo:</label>
                                 <select id="optimization-type" class="simplex-sign-select">
+                                    <option value="" selected disabled>Selecciona</option>
                                     <option value="MAX">Maximizar (MAX)</option>
                                     <option value="MIN">Minimizar (MIN)</option>
                                 </select>
@@ -161,51 +161,6 @@
                 </section>
 
             </div>
-
-            <!-- COLUMNA DERECHA: DETALLES Y GUÍA INTUITIVA -->
-            <aside class="workspace-right-column">
-                <div class="action-card theory-card">
-                    <div class="card-header">
-                        <div class="card-icon info-icon">
-                            <i class="ph ph-info"></i>
-                        </div>
-                        <span class="badge-status online">Detalles del Sistema</span>
-                    </div>
-                    <div class="card-body">
-                        <h3>Ficha Técnica del Algoritmo</h3>
-                        <p class="theory-desc">
-                            Espacio diseñado para resolver problemas de optimización lineal sin complicaciones matemáticas abstractas.
-                        </p>
-                        
-                        <div class="tips-stack">
-                            <div class="tip-item cyan-border">
-                                <span class="tip-tag cyan">CAPACIDAD DE VARIABLES</span>
-                                <p>Admite hasta <strong>10 variables de decisión</strong> ($x_1, x_2, \dots, x_{10}$) de forma simultánea.</p>
-                            </div>
-
-                            <div class="tip-item magenta-border">
-                                <span class="tip-tag magenta">LÍMITE DE RESTRICCIONES</span>
-                                <p>Soporta hasta <strong>10 restricciones operativas</strong> con variables de holgura automáticas ($s_1, s_2, \dots$).</p>
-                            </div>
-
-                            <div class="tip-item cyan-border">
-                                <span class="tip-tag cyan">PRECISIÓN NUMÉRICA</span>
-                                <p>Maneja hasta <strong>2 decimales redondeados</strong> en la interfaz visual manteniendo precisión flotante interna.</p>
-                            </div>
-
-                            <div class="tip-item magenta-border">
-                                <span class="tip-tag magenta">CLASIFICACIÓN DE RECURSOS</span>
-                                <p>Identifica de forma automática si un recurso es <strong>Escaso</strong> (Holgura $= 0$) o <strong>Abundante</strong> (Holgura $> 0$).</p>
-                            </div>
-                        </div>
-
-                        <div class="decorative-chart-placeholder">
-                            <span>Módulo Simplex Listo para Uso</span>
-                            <div class="chart-line-glow"></div>
-                        </div>
-                    </div>
-                </div>
-            </aside>
 
         </div>
     </div>

@@ -1,20 +1,17 @@
 // ==========================================================
-// ALGORITMO DE DIJKSTRA — Método de Etiquetado de Taha
-// Adaptado con Nodos Base: N_1 (Hospital), N_2 (Comisaría), N_3 (Bomberos)
-// Visualización: Diagrama de Red Superior y Tabla Resumen Inferior
+// MÓDULO DIJKSTRA: ALGORITMO DE ETIQUETADO PARA LA RUTA MÁS CORTA
 // ==========================================================
 
+// =====================================================
+// BLOQUE 1: DOM Y ESTADO GLOBAL
+// =====================================================
+// ESPERA A QUE EL DOM ESTÉ DISPONIBLE ANTES DE INICIALIZAR EL MÓDULO.
 document.addEventListener('DOMContentLoaded', () => {
-    // ==========================================
-    // 1. ELEMENTOS DEL DOM
-    // ==========================================
+    // CAPTURA LOS ELEMENTOS QUE RECIBEN ENTRADAS Y MUESTRAN LOS RESULTADOS.
     const DOM = {
         nodeCountInput: document.getElementById('node-count'),
         weightTypeSelect: document.getElementById('matrix-weight-type'),
         
-        btnPresetN1: document.getElementById('btn-preset-n1'),
-        btnPresetN2: document.getElementById('btn-preset-n2'),
-        btnPresetN3: document.getElementById('btn-preset-n3'),
         btnGenerateMatrix: document.getElementById('btn-generate-matrix'),
 
         nodeNamesContainer: document.getElementById('node-names-container'),
@@ -41,45 +38,24 @@ document.addEventListener('DOMContentLoaded', () => {
         btnCloseModal: document.getElementById('btn-close-modal')
     };
 
-    // ==========================================
-    // 2. ESTADO GLOBAL Y DATOS PREDEFINIDOS
-    // ==========================================
+    // CONSERVA LA RED, SUS ETIQUETAS PERSONALIZADAS Y LA UNIDAD DE PESO SELECCIONADA.
     let numNodes = 0;
     let adjMatrix = [];
     let nodeCustomNames = [];
     let currentUnit = "KM";
 
-    // Datos del Cuadro de Red de Emergencia
-    const PRESET_EXAMPLE = {
-        nodes: [
-            "N_1 (Hospital ESSALUD)",
-            "N_2 (Comisaría Bellavista)",
-            "N_3 (Bomberos N° 68)",
-            "N_4 (Mercado Central)",
-            "N_5 (Universidad UNAMBA)"
-        ],
-        edges: [
-            { from: 0, to: 1, dist: 1.3, timeNormal: 4.75, timeEmergencia: 2.75 },
-            { from: 0, to: 2, dist: 3.1, timeNormal: 11.0, timeEmergencia: 6.00 },
-            { from: 0, to: 3, dist: 2.6, timeNormal: 10.0, timeEmergencia: 5.50 },
-            { from: 0, to: 4, dist: 4.5, timeNormal: 15.0, timeEmergencia: 8.75 },
-            { from: 1, to: 2, dist: 2.0, timeNormal: 7.25, timeEmergencia: 4.25 },
-            { from: 1, to: 3, dist: 1.8, timeNormal: 6.75, timeEmergencia: 4.00 },
-            { from: 1, to: 4, dist: 4.2, timeNormal: 14.0, timeEmergencia: 8.50 },
-            { from: 2, to: 3, dist: 0.8, timeNormal: 4.00, timeEmergencia: 1.75 },
-            { from: 2, to: 4, dist: 3.0, timeNormal: 10.25, timeEmergencia: 6.00 },
-            { from: 3, to: 4, dist: 3.8, timeNormal: 13.0, timeEmergencia: 7.50 }
-        ]
-    };
-
+    // DEVUELVE EL NOMBRE DEL NODO INDICADO; RECIBE SU ÍNDICE Y RETORNA UNA CADENA.
     function getNodeName(index) {
+        // USA EL NOMBRE INGRESADO Y QUITA ESPACIOS EXTERIORES.
         if (nodeCustomNames[index] && nodeCustomNames[index].trim() !== '') {
             return nodeCustomNames[index].trim();
         }
-        return `N_${index + 1}`;
+        return '';
     }
 
+    // ESCAPA CARACTERES HTML; RECIBE UN VALOR Y RETORNA SU REPRESENTACIÓN SEGURA.
     function escapeHTML(value) {
+        // REEMPLAZA CADA CARÁCTER CON SU ENTIDAD HTML EQUIVALENTE.
         return String(value).replace(/[&<>"']/g, character => ({
             '&': '&amp;',
             '<': '&lt;',
@@ -89,7 +65,9 @@ document.addEventListener('DOMContentLoaded', () => {
         })[character]);
     }
 
+    // OCULTA Y LIMPIA LOS RESULTADOS ANTERIORES; NO RECIBE NI DEVUELVE VALORES.
     function invalidarResultados() {
+        // RESTABLECE LOS CONTENEDORES DE SALIDA PARA EVITAR DATOS DESACTUALIZADOS.
         DOM.resultsPanel.style.display = 'none';
         DOM.totalCostSpan.textContent = '0';
         DOM.pathSummaryBox.textContent = '';
@@ -99,37 +77,32 @@ document.addEventListener('DOMContentLoaded', () => {
         DOM.svgContainer.textContent = '';
     }
 
+    // ACTUALIZA LA UNIDAD SEGÚN EL TIPO DE PONDERACIÓN; NO RECIBE NI DEVUELVE VALORES.
     function updateUnit() {
+        // SI NO EXISTE EL SELECTOR, MANTIENE LA UNIDAD ACTUAL.
         if (!DOM.weightTypeSelect) return;
         const val = DOM.weightTypeSelect.value;
         currentUnit = (val === 'tiempo' || val === 'tiempo_emergencia') ? "MIN" : "KM";
     }
 
-    // ==========================================
-    // 3. GENERACIÓN DE INTERFAZ Y MANEJO DE PRESETS
-    // ==========================================
+    // =====================================================
+    // BLOQUE 2: GENERACIÓN DE INTERFAZ Y EVENTOS
+    // =====================================================
 
-    if (DOM.btnPresetN1) {
-        DOM.btnPresetN1.addEventListener('click', () => loadPresetData(0, 4));
-    }
-    if (DOM.btnPresetN2) {
-        DOM.btnPresetN2.addEventListener('click', () => loadPresetData(1, 4));
-    }
-    if (DOM.btnPresetN3) {
-        DOM.btnPresetN3.addEventListener('click', () => loadPresetData(2, 0));
-    }
-
+    // VALIDA LA CANTIDAD DE NODOS Y PREPARA LOS FORMULARIOS DE LA RED.
     if (DOM.btnGenerateMatrix) {
         DOM.btnGenerateMatrix.addEventListener('click', () => {
             invalidarResultados();
             numNodes = parseInt(DOM.nodeCountInput.value);
 
+            // RECHAZA DIMENSIONES FUERA DEL RANGO SOPORTADO.
             if (isNaN(numNodes) || numNodes < 2 || numNodes > 15) {
                 showError("Por favor, ingrese un número de nodos válido (entre 2 y 15).");
                 return;
             }
 
-            nodeCustomNames = Array.from({ length: numNodes }, (_, i) => nodeCustomNames[i] || `N_${i + 1}`);
+            // INICIALIZA SIN NOMBRES PRECARGADOS Y CONSTRUYE LOS COMPONENTES DE LA RED.
+            nodeCustomNames = Array.from({ length: numNodes }, () => '');
             updateUnit();
 
             generateNodeNamesUI();
@@ -142,6 +115,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // ACTUALIZA LA UNIDAD DE LA MATRIZ CUANDO CAMBIA LA PONDERACIÓN.
     if (DOM.weightTypeSelect) {
         DOM.weightTypeSelect.addEventListener('change', () => {
             updateUnit();
@@ -151,56 +125,22 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function loadPresetData(startNodeIdx = 0, defaultEndNodeIdx = 4) {
-        invalidarResultados();
-        updateUnit();
-        const weightType = DOM.weightTypeSelect ? DOM.weightTypeSelect.value : 'distancia';
-        numNodes = PRESET_EXAMPLE.nodes.length;
-        if (DOM.nodeCountInput) DOM.nodeCountInput.value = numNodes;
-
-        nodeCustomNames = [...PRESET_EXAMPLE.nodes];
-
-        generateNodeNamesUI();
-        generateMatrixUI();
-        updateSelectDropdowns();
-
-        PRESET_EXAMPLE.edges.forEach(edge => {
-            let val;
-            if (weightType === 'tiempo_emergencia') {
-                val = edge.timeEmergencia;
-            } else if (weightType === 'tiempo') {
-                val = edge.timeNormal;
-            } else {
-                val = edge.dist;
-            }
-
-            const cellDirect = document.getElementById(`cell-${edge.from}-${edge.to}`);
-            const cellReverse = document.getElementById(`cell-${edge.to}-${edge.from}`);
-
-            if (cellDirect) cellDirect.value = val;
-            if (cellReverse) cellReverse.value = val;
-        });
-
-        DOM.startNodeSelect.value = startNodeIdx;
-        DOM.endNodeSelect.value = defaultEndNodeIdx;
-
-        DOM.matrixSection.style.display = 'block';
-        DOM.executionSection.style.display = 'block';
-        DOM.resultsPanel.style.display = 'none';
-    }
-
+    // GENERACIÓN DE INTERFAZ: NOMBRES DE NODOS Y MATRIZ DE DISTANCIAS.
+    // GENERA LOS CAMPOS DE NOMBRE; NO RECIBE VALORES Y ACTUALIZA EL ESTADO DE NODOS.
     function generateNodeNamesUI() {
+        // CREA UN CAMPO VACÍO POR CADA NODO DE LA RED.
         let html = '';
         for (let i = 0; i < numNodes; i++) {
             html += `
                 <div class="form-group">
                     <label class="group-label">Etiqueta Nodo ${i + 1}:</label>
-                    <input type="text" class="form-select node-name-input" data-index="${i}" value="${escapeHTML(getNodeName(i))}" placeholder="Ej. N_${i+1}">
+                    <input type="text" class="form-select node-name-input" data-index="${i}">
                 </div>
             `;
         }
         DOM.nodeNamesContainer.innerHTML = html;
 
+        // SINCRONIZA CADA CAMBIO DE NOMBRE CON SELECTORES, ENCABEZADOS Y RESULTADOS.
         document.querySelectorAll('.node-name-input').forEach(input => {
             input.addEventListener('input', (e) => {
                 const idx = parseInt(e.target.dataset.index);
@@ -212,8 +152,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // GENERA LA MATRIZ DE PESOS; NO RECIBE VALORES Y ACTUALIZA SU CONTENEDOR DOM.
     function generateMatrixUI() {
+        // CONSTRUYE LOS ENCABEZADOS DE COLUMNAS CON LAS ETIQUETAS ACTUALES.
         let tableHTML = `<table class="matrix-table"><thead><tr><th>De \\ A (${currentUnit})</th>`;
+        // CREA UNA CELDA POR CADA PAR ORDENADO Y FIJA EN CERO LA DIAGONAL.
         for (let i = 0; i < numNodes; i++) {
             tableHTML += `<th id="header-col-${i}">${escapeHTML(getNodeName(i))}</th>`;
         }
@@ -238,7 +181,9 @@ document.addEventListener('DOMContentLoaded', () => {
         DOM.matrixWrapper.innerHTML = tableHTML;
     }
 
+    // REFRESCA LOS ENCABEZADOS DE FILAS Y COLUMNAS; NO RECIBE NI DEVUELVE VALORES.
     function updateMatrixHeaders() {
+        // SUSTITUYE LOS NOMBRES VISIBLES SIN REGENERAR LA MATRIZ.
         for (let i = 0; i < numNodes; i++) {
             const colHead = document.getElementById(`header-col-${i}`);
             const rowHead = document.getElementById(`header-row-${i}`);
@@ -247,13 +192,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // REGENERA LOS SELECTORES DE ORIGEN Y DESTINO; RETORNA IMPLÍCITAMENTE UNDEFINED.
     function updateSelectDropdowns() {
+        // CONSERVA LA SELECCIÓN SI SIGUE DISPONIBLE TRAS RECREAR LAS OPCIONES.
         const prevStart = DOM.startNodeSelect.value;
         const prevEnd = DOM.endNodeSelect.value;
 
         DOM.startNodeSelect.innerHTML = '';
         DOM.endNodeSelect.innerHTML = '';
+        DOM.startNodeSelect.appendChild(new Option('Selecciona un nodo', ''));
+        DOM.endNodeSelect.appendChild(new Option('Selecciona un nodo', ''));
 
+        // CREA LAS OPCIONES DE NODO PARA AMBOS SELECTORES.
         for (let i = 0; i < numNodes; i++) {
             const option1 = document.createElement('option');
             option1.value = i;
@@ -266,11 +216,16 @@ document.addEventListener('DOMContentLoaded', () => {
             DOM.endNodeSelect.appendChild(option2);
         }
 
-        DOM.startNodeSelect.value = prevStart !== "" && prevStart < numNodes ? prevStart : 0;
-        DOM.endNodeSelect.value = prevEnd !== "" && prevEnd < numNodes ? prevEnd : numNodes - 1;
+        DOM.startNodeSelect.value = prevStart !== "" && prevStart < numNodes ? prevStart : '';
+        DOM.endNodeSelect.value = prevEnd !== "" && prevEnd < numNodes ? prevEnd : '';
     }
 
+    // =====================================================
+    // BLOQUE 3: EXTRACCIÓN DE LA MATRIZ DE ADYACENCIA
+    // =====================================================
+    // LEE LAS CELDAS DOM Y ALMACENA LA MATRIZ DE ADYACENCIA EN EL ESTADO DEL MÓDULO.
     function extractMatrix() {
+        // RECORRE TODOS LOS PARES; LA DIAGONAL ES CERO Y LAS CELDAS VACÍAS SON ARCOS INEXISTENTES.
         adjMatrix = [];
         for (let i = 0; i < numNodes; i++) {
             let row = [];
@@ -283,6 +238,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (cellValue === "") {
                         row.push(Infinity);
                     } else {
+                        // CONVIERTE EL PESO INGRESADO Y RECHAZA VALORES INVÁLIDOS O NEGATIVOS.
                         const val = parseFloat(cellValue);
                         if (isNaN(val) || val < 0) {
                             throw new Error(`Restricción: No se permiten distancias o costos negativos.`);
@@ -295,42 +251,53 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // ==========================================
-    // 4. LÓGICA DEL ALGORITMO (MÉTODO TAHA)
-    // ==========================================
-
+    // =====================================================
+    // BLOQUE 4: CÓDIGO PRINCIPAL DEL ALGORITMO
+    // =====================================================
+    // SOLVEDIJKSTRA RECIBE LA MATRIZ, EL ORIGEN Y EL DESTINO; RETORNA DISTANCIA, RUTA E ITERACIONES.
     function solveDijkstra(matrix, start, end) {
+        // INICIALIZA ETIQUETAS TEMPORALES, PREDECESORES Y ESTADOS PERMANENTES.
         let dist = Array(numNodes).fill(Infinity);
         let pred = Array(numNodes).fill(null);
         let perm = Array(numNodes).fill(false);
         let everLabeled = Array(numNodes).fill(false);
 
+        // ASIGNA DISTANCIA CERO AL ORIGEN Y MARCA SU ETIQUETA COMO CONOCIDA.
         dist[start] = 0;
         everLabeled[start] = true;
 
+        // ACUMULA UNA INSTANTÁNEA DEL PROCESO EN CADA SELECCIÓN PERMANENTE.
         let iterations = [];
 
+        // EXAMINA COMO MÁXIMO UNA VEZ CADA NODO DE LA RED.
         for (let step = 1; step <= numNodes; step++) {
+            // SELECCIONA LA ETIQUETA TEMPORAL NO PERMANENTE DE MENOR DISTANCIA.
             let minDist = Infinity;
             for (let i = 0; i < numNodes; i++) {
                 if (!perm[i] && dist[i] < minDist) minDist = dist[i];
             }
             if (minDist === Infinity) break;
 
+            // REÚNE CANDIDATOS CON LA MISMA DISTANCIA MÍNIMA PARA REGISTRAR EMPATES.
             const tieCandidates = [];
             for (let i = 0; i < numNodes; i++) {
                 if (!perm[i] && dist[i] === minDist) tieCandidates.push(i);
             }
+            // ELIGE EL PRIMER CANDIDATO SEGÚN EL ORDEN DE LOS NODOS Y DETECTA EMPATE.
             const u = tieCandidates[0];
             const wasTie = tieCandidates.length > 1;
+            // FIJA PERMANENTEMENTE EL NODO SELECCIONADO.
             perm[u] = true;
 
+            // RELAJA LOS ARCOS SALIENTES Y ACTUALIZA DISTANCIAS Y PREDECESORES.
             const relaxedNodes = [];
+            // RELAJA CADA ARCO SALIENTE HACIA UN NODO AÚN NO PERMANENTE.
             for (let v = 0; v < numNodes; v++) {
                 if (v === u) continue;
                 const w = matrix[u][v];
                 if (w !== Infinity && w >= 0 && !perm[v]) {
                     const candidate = dist[u] + w;
+                    // ACTUALIZA ETIQUETA Y PREDECESOR SOLO SI SE ENCUENTRA UN CAMINO MÁS CORTO.
                     if (candidate < dist[v]) {
                         const wasNew = dist[v] === Infinity;
                         relaxedNodes.push({ node: v, oldDist: dist[v], newDist: candidate, wasNew });
@@ -341,7 +308,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
+            // GUARDA UNA INSTANTÁNEA DEL ESTADO DE LAS ETIQUETAS PARA ESTA ITERACIÓN.
             const labelsSnapshot = [];
+            // CLASIFICA CADA ETIQUETA PARA GUARDAR EL ESTADO DE ESTA ITERACIÓN.
             for (let i = 0; i < numNodes; i++) {
                 let state;
                 if (i === u) state = 'new-permanent';
@@ -358,6 +327,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             }
 
+            // REGISTRA LOS DETALLES DE LA ITERACIÓN PARA EL RENDERIZADO.
             iterations.push({
                 number: step,
                 selectedNode: u,
@@ -367,11 +337,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 labels: labelsSnapshot
             });
 
+            // DETIENE EL PROCESO CUANDO EL DESTINO QUEDA PERMANENTE.
             if (u === end) break;
         }
 
+        // RECONSTRUYE LA RUTA DESDE EL DESTINO USANDO LOS PREDECESORES.
         let path = [];
         let curr = end;
+        // RETROCEDE POR LOS PREDECESORES HASTA EL ORIGEN PARA FORMAR LA RUTA.
         while (curr !== null && curr !== start) {
             path.unshift(curr);
             curr = pred[curr];
@@ -390,11 +363,13 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
-    // ==========================================
-    // 5. RENDERIZADO — TABLA RESUMEN Y DETALLES
-    // ==========================================
+    // =====================================================
+    // BLOQUE 5: RENDERIZADO DE TABLAS, ITERACIONES Y RUTA
+    // =====================================================
 
+    // RENDERIZA LA TABLA RESUMEN; RECIBE ITERACIONES Y ACTUALIZA EL DOM.
     function buildSummaryTable(iterations) {
+        // CONSTRUYE LOS ENCABEZADOS DE NODO Y LIMPIA EL CUERPO PREVIO.
         DOM.tableHeader.innerHTML = '<th>Iteración (Nodo permanente)</th>';
         for (let i = 0; i < numNodes; i++) {
             DOM.tableHeader.innerHTML += `<th>${escapeHTML(getNodeName(i))}</th>`;
@@ -402,6 +377,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         DOM.tableBody.innerHTML = '';
 
+        // CREA UNA FILA POR ITERACIÓN Y UNA CELDA POR ETIQUETA DE NODO.
         iterations.forEach((iter) => {
             const tr = document.createElement('tr');
 
@@ -439,9 +415,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function buildIterationCards(iterations, start, end) {
+    // CREA TARJETAS DETALLADAS DE ITERACIÓN; RECIBE ITERACIONES Y ACTUALIZA EL CONTENEDOR.
+    function buildIterationCards(iterations) {
         DOM.iterationsDetailContainer.innerHTML = '';
 
+        // RENDERIZA LA ETIQUETA PERMANENTE Y EL ESTADO DE LAS ETIQUETAS DE ESA ITERACIÓN.
         iterations.forEach((iter) => {
             const card = document.createElement('div');
             card.className = 'iteration-card';
@@ -458,35 +436,12 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
             card.appendChild(header);
 
-            const explain = document.createElement('div');
-            explain.className = 'iteration-explain';
-
-            let text = '';
-            if (iter.number === 1) {
-                text += `Se inicia fijando el nodo de origen <strong>${escapeHTML(getNodeName(start))}</strong> con la etiqueta permanente <strong>[0, -]</strong>. `;
-            } else {
-                text += `El nodo <strong>${escapeHTML(getNodeName(iter.selectedNode))}</strong> posee la menor distancia acumulada entre las etiquetas temporales y pasa a ser <strong>permanente</strong>. `;
-            }
-
-            if (iter.relaxedNodes.length > 0) {
-                const list = iter.relaxedNodes.map(r => {
-                    return r.wasNew
-                        ? `${escapeHTML(getNodeName(r.node))} (nueva etiqueta temporal = [${r.newDist} ${currentUnit}, ${escapeHTML(getNodeName(iter.selectedNode))}])`
-                        : `${escapeHTML(getNodeName(r.node))} (actualizada a ${r.newDist} ${currentUnit})`;
-                }).join('; ');
-                text += `Evaluación de arcos desde ${escapeHTML(getNodeName(iter.selectedNode))}: ${list}.`;
-            } else {
-                text += `No existen arcos hacia nodos temporales por actualizar.`;
-            }
-
-            explain.innerHTML = text;
-            card.appendChild(explain);
-
             const table = document.createElement('table');
             table.className = 'iteration-mini-table';
             table.innerHTML = `<thead><tr><th>Nodo</th><th>Etiqueta [distancia (${currentUnit}), predecesor]</th><th>Estado</th></tr></thead>`;
             const tbody = document.createElement('tbody');
 
+            // OMITE NODOS SIN ETIQUETA Y AGREGA LOS RESTANTES A LA TABLA.
             iter.labels.forEach(label => {
                 if (label.state === 'none') return;
                 const tr = document.createElement('tr');
@@ -517,12 +472,15 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // RENDERIZA LA RUTA Y SU COSTO; RECIBE EL RESULTADO Y LOS ÍNDICES DE ORIGEN Y DESTINO.
     function buildPathSummary(result, start, end) {
+        // INFORMA QUE NO HAY CAMINO CUANDO LA RECONSTRUCCIÓN NO PRODUJO NODOS.
         if (result.path.length === 0) {
             DOM.pathSummaryBox.innerHTML = '<div class="error-text">No existe una ruta posible entre el origen y destino seleccionados.</div>';
             return;
         }
 
+        // PREPARA LA RUTA EN SENTIDO DIRECTO Y LA TRAZA INVERSA DE ETIQUETAS.
         let forwardChain = result.path.map(n => `
             <span class="path-chain-node">${escapeHTML(getNodeName(n))}</span>
         `).join('<span class="path-chain-arrow">→</span>');
@@ -548,14 +506,15 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
     }
 
-    // ==========================================
-    // 6. VISUALIZACIÓN DEL GRAFO (D3.JS EN LA PARTE SUPERIOR)
-    // ==========================================
+    // =====================================================
+    // BLOQUE 6: GRAFO D3, ARCOS, NODOS Y RUTA ÓPTIMA
+    // =====================================================
 
+    // DIBUJA LA RED; RECIBE MATRIZ, RESULTADO Y NODOS EXTREMOS, Y ACTUALIZA EL SVG.
     function drawGraph(matrix, result, startNode, endNode) {
         DOM.svgContainer.innerHTML = '';
         
-        // Dimensiones adaptadas para el banner superior
+        // DIMENSIONES ADAPTADAS PARA EL BANNER SUPERIOR
         const width = 1000;
         const height = 520;
 
@@ -571,6 +530,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .attr("viewBox", `0 0 ${width} ${height}`)
             .attr("preserveAspectRatio", "xMidYMid meet");
 
+        // DEFINE LOS MARCADORES DE FLECHA NORMAL Y DE RUTA ÓPTIMA.
         const defs = svg.append("defs");
 
         defs.append("marker")
@@ -601,6 +561,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const centerY = height / 2;
         const radius = 200;
 
+        // DISTRIBUYE LOS NODOS EN CÍRCULO DENTRO DEL VIEWBOX.
         let nodesData = [];
         for (let i = 0; i < numNodes; i++) {
             const angle = (2 * Math.PI * i) / numNodes - (Math.PI / 2);
@@ -612,6 +573,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
+        // IDENTIFICA LAS ARISTAS QUE PERTENECEN A LA RUTA ÓPTIMA.
         const pathEdges = new Set();
         if (result.path && result.path.length > 0) {
             for (let i = 0; i < result.path.length - 1; i++) {
@@ -619,6 +581,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        // CREA LOS DATOS DE ARCOS EXISTENTES Y MARCA LOS QUE PERTENECEN A LA RUTA.
         let linksData = [];
         for (let i = 0; i < numNodes; i++) {
             for (let j = 0; j < numNodes; j++) {
@@ -636,6 +599,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const linkGroup = svg.append("g").attr("class", "links-layer");
 
+        // DIBUJA ARCOS CURVOS, SUS MARCADORES Y EL PESO ASOCIADO.
         linksData.forEach(d => {
             const dx = d.target.x - d.source.x;
             const dy = d.target.y - d.source.y;
@@ -671,6 +635,7 @@ document.addEventListener('DOMContentLoaded', () => {
             weightG.append("text").text(`${d.weight}`);
         });
 
+        // CREA LOS GRUPOS DE NODO Y APLICA CLASES VISUALES SEGÚN SU PAPEL EN LA RUTA.
         const nodeGroup = svg.append("g")
             .attr("class", "nodes-layer")
             .selectAll("g")
@@ -703,18 +668,32 @@ document.addEventListener('DOMContentLoaded', () => {
             });
     }
 
-    // ==========================================
-    // 7. EVENTOS Y CONTROLADORES
-    // ==========================================
+    // =====================================================
+    // BLOQUE 7: EVENTOS Y VALIDACIONES
+    // =====================================================
 
+    // VALIDA LA CONFIGURACIÓN, EJECUTA DIJKSTRA Y ENVÍA EL RESULTADO A LOS RENDERIZADORES.
     if (DOM.btnCalculate) {
         DOM.btnCalculate.addEventListener('click', () => {
             invalidarResultados();
             try {
                 const requestedNodeCount = Number(DOM.nodeCountInput.value);
+                // COMPRUEBA QUE LA DIMENSIÓN ACTUAL COINCIDA CON LA MATRIZ GENERADA.
                 if (!Number.isInteger(requestedNodeCount) || requestedNodeCount < 2 || requestedNodeCount > 15 ||
                     requestedNodeCount !== numNodes) {
                     showError('La cantidad de nodos cambió. Genera nuevamente la matriz antes de calcular.');
+                    return;
+                }
+                if (DOM.startNodeSelect.value === '' || DOM.endNodeSelect.value === '') {
+                    showError('Selecciona los nodos de origen y destino antes de calcular.');
+                    return;
+                }
+                if (nodeCustomNames.some(name => name.trim() === '')) {
+                    showError('Completa la etiqueta de cada nodo antes de calcular.');
+                    return;
+                }
+                if (!DOM.weightTypeSelect.value) {
+                    showError('Selecciona el tipo de ponderación antes de calcular.');
                     return;
                 }
                 updateUnit();
@@ -727,6 +706,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
 
+                // EJECUTA EL NÚCLEO DEL ALGORITMO CON LOS DATOS VALIDADOS.
                 const result = solveDijkstra(adjMatrix, startNode, endNode);
 
                 if (result.totalDistance === Infinity) {
@@ -736,15 +716,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 DOM.totalCostSpan.textContent = `${result.totalDistance} ${currentUnit}`;
                 
-                // Renders
+                // ACTUALIZA EL RESUMEN, LA TABLA ITERATIVA Y EL DETALLE POR TARJETA.
                 buildPathSummary(result, startNode, endNode);
                 buildSummaryTable(result.iterations);
-                buildIterationCards(result.iterations, startNode, endNode);
+                buildIterationCards(result.iterations);
 
                 DOM.resultsPanel.style.display = 'block';
                 DOM.resultsPanel.scrollIntoView({ behavior: 'smooth' });
 
-                // Dibujar el grafo en la sección superior
+                // DIBUJAR EL GRAFO EN LA SECCIÓN SUPERIOR
                 drawGraph(adjMatrix, result, startNode, endNode);
             } catch (err) {
                 showError(err.message);
@@ -752,10 +732,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // LIMPIA ESTADO Y FORMULARIOS AL REINICIAR EL MÓDULO.
     if (DOM.btnResetAll) {
         DOM.btnResetAll.addEventListener('click', () => {
             invalidarResultados();
-            if (DOM.nodeCountInput) DOM.nodeCountInput.value = '5';
+            if (DOM.nodeCountInput) DOM.nodeCountInput.value = '';
             DOM.matrixSection.style.display = 'none';
             DOM.executionSection.style.display = 'none';
             DOM.resultsPanel.style.display = 'none';
@@ -776,6 +757,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // MUESTRA UN ERROR EN EL MODAL; RECIBE EL MENSAJE Y NO DEVUELVE VALOR.
     function showError(message) {
         if (DOM.errorMessage && DOM.errorModal) {
             DOM.errorMessage.textContent = message;

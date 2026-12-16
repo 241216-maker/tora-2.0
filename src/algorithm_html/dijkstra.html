@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Algoritmo de Dijkstra - Ruta Más Corta</title>
 
-    <!-- Favicon -->
+    <!-- FAVICON -->
     <link rel="icon" type="image/png" href="../favicon.png">
 
-    <!-- Fuentes y CDN de D3.js -->
+    <!-- FUENTES Y CDN DE D3.JS -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://d3js.org/d3.v7.min.js"></script>
 
-    <!-- Hoja de Estilos -->
+    <!-- HOJA DE ESTILOS -->
     <link rel="stylesheet" href="../styles/dijkstra.css">
 </head>
 <body>
@@ -40,38 +40,25 @@
 
     <main class="app-container-vertical">
 
-        <!-- 1. Configuración del Número de Nodos y Ponderación -->
+        <!-- 1. CONFIGURACIÓN DEL NÚMERO DE NODOS Y PONDERACIÓN -->
         <section class="io-card mt-20 animate-fade-in" id="setup-section">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                 <div>
                     <div class="panel-title">Configuración de la Red</div>
-                    <p class="panel-subtitle">Ingrese la cantidad de nodos o seleccione un caso de estudio con nodo base predefinido.</p>
                 </div>
-            </div>
-
-            <!-- Botones de Ejemplos Predefinidos por Nodo Base -->
-            <div class="preset-buttons-container mt-15" style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <button type="button" id="btn-preset-n1" class="btn btn-outline" style="border-color: #9d4ed7; color: #9d4ed7;">
-                    🏥 Base: N_1 (Hospital ESSALUD)
-                </button>
-                <button type="button" id="btn-preset-n2" class="btn btn-outline" style="border-color: #00f0ff; color: #00f0ff;">
-                    👮 Base: N_2 (Comisaría Bellavista)
-                </button>
-                <button type="button" id="btn-preset-n3" class="btn btn-outline" style="border-color: #ff4d4d; color: #ff4d4d;">
-                    🚒 Base: N_3 (Bomberos N° 68)
-                </button>
             </div>
 
             <div class="form-row-grid mt-15" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
                 <div class="form-group">
                     <label class="group-label" for="node-count">Número de Nodos (entre 2 y 15):</label>
-                    <input type="number" id="node-count" class="form-select select-large" min="2" max="15" value="5" placeholder="Ej. 5">
+                    <input type="number" id="node-count" class="form-select select-large" min="2" max="15">
                 </div>
 
-                <!-- Selector de Ponderación -->
+                <!-- SELECTOR DE PONDERACIÓN -->
                 <div class="form-group">
                     <label class="group-label" for="matrix-weight-type">Ponderación de la Matriz:</label>
                     <select id="matrix-weight-type" class="form-select select-large">
+                        <option value="" selected disabled>Selecciona</option>
                         <option value="distancia">Distancia (KM)</option>
                         <option value="tiempo">Tiempo Normal (MIN)</option>
                         <option value="tiempo_emergencia">Tiempo Emergencia (MIN)</option>
@@ -84,22 +71,20 @@
             </div>
         </section>
 
-        <!-- 2. Nombres Personalizados y Matriz de Costos -->
+        <!-- 2. NOMBRES PERSONALIZADOS Y MATRIZ DE COSTOS -->
         <section class="io-card mt-20 animate-fade-in" id="matrix-section" style="display: none;">
             <div class="panel-title">1. Etiquetas de Nodos y Matriz de Costos / Distancias</div>
-            <p class="panel-subtitle">Personalice los nombres de los nodos e ingrese el peso, distancia o costo de cada arista (d<sub>ij</sub> ≥ 0).</p>
 
-            <!-- Grid para los nombres de los nodos -->
+            <!-- GRID PARA LOS NOMBRES DE LOS NODOS -->
             <div id="node-names-container" class="form-row-grid mt-15 mb-15" style="grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));"></div>
 
-            <!-- Matriz de entradas -->
+            <!-- MATRIZ DE ENTRADAS -->
             <div class="matrix-overflow-container" id="matrix-wrapper"></div>
         </section>
 
-        <!-- 3. Parámetros de Ruta -->
+        <!-- 3. PARÁMETROS DE RUTA -->
         <section class="io-card mt-20 animate-fade-in" id="execution-section" style="display: none;">
             <div class="panel-title">2. Parámetros de Ruta</div>
-            <p class="panel-subtitle">Seleccione el nodo de origen y el nodo de destino para el cálculo de la ruta más corta.</p>
 
             <div class="form-row-grid">
                 <div class="form-group">
@@ -119,12 +104,11 @@
             </div>
         </section>
 
-        <!-- 4. Panel de Resultados y Visualización -->
+        <!-- 4. PANEL DE RESULTADOS Y VISUALIZACIÓN -->
         <section class="main-visualization mt-20 animate-fade-in" id="results-panel" style="display: none;">
             <div class="results-header">
                 <div class="result-title-box">
                     <h2>Resultados y Auditoría del Algoritmo</h2>
-                    <p>Visualización del grafo, tabla resumen y detalle de cada iteración de Dijkstra.</p>
                 </div>
                 <div class="action-buttons-group" style="align-items: center;">
                     <div class="cost-box">
@@ -134,7 +118,7 @@
                 </div>
             </div>
 
-            <!-- Resumen del trazado de la ruta -->
+            <!-- RESUMEN DEL TRAZADO DE LA RUTA -->
             <div class="path-summary-box" id="path-summary-box"></div>
 
             <!-- SECCIÓN 1: DIAGRAMA DE LA RED DE NODOS (SUPERIOR) -->
@@ -157,7 +141,6 @@
             <!-- SECCIÓN 2: TABLA RESUMEN (INFERIOR AL GRAFO) -->
             <div class="table-section mt-25">
                 <h3>Tabla Resumen (todas las iteraciones)</h3>
-                <p class="section-desc">Vista compacta: filas = iteraciones, columnas = etiqueta [distancia, predecesor] de cada nodo.</p>
                 <div class="table-responsive">
                     <table id="dijkstra-iterations-table" class="data-table">
                         <thead>
@@ -171,13 +154,12 @@
             <!-- SECCIÓN 3: DETALLE PASO A PASO -->
             <div class="iterations-detail-section mt-25">
                 <h3>Detalle Paso a Paso de Cada Iteración</h3>
-                <p class="section-desc">Formato de tabla de etiquetado (Nodo / Etiqueta / Estado) del Método de Taha.</p>
                 <div id="iterations-detail-container"></div>
             </div>
         </section>
     </main>
 
-    <!-- Modal de Error -->
+    <!-- MODAL DE ERROR -->
     <div id="error-modal" class="modal-overlay" style="display: none;">
         <div class="modal-box">
             <h3 class="modal-title error-text">⚠️ Restricción del Modelo</h3>
@@ -186,7 +168,7 @@
         </div>
     </div>
 
-    <!-- Script de Dijkstra -->
+    <!-- SCRIPT DE DIJKSTRA -->
     <script type="module" src="../core/networks/dijkstra.js"></script>
 </body>
 </html>

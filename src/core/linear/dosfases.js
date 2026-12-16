@@ -1,15 +1,13 @@
-// =========================================================================
-// TORA ADVANCED - MÓDULO DEL MÉTODO DE DOS FASES (dosFases.js)
-// =========================================================================
-
-// Cache de Elementos del DOM
+// MÓDULO DOS FASES: SIMPLEX CON FASE DE FACTIBILIDAD Y FASE DE OPTIMIZACIÓN
+// =====================================================
+// BLOQUE 1: DOM, ESTADO Y LISTENERS
+// =====================================================
 const DOM = {
     variableCount: document.getElementById('variable-count'),
     constraintCount: document.getElementById('constraint-count'),
     optimizationType: document.getElementById('optimization-type'),
     btnGenerateModel: document.getElementById('btn-generate-model'),
     btnResetSimplex: document.getElementById('btn-reset-simplex'),
-    btnLoadExample: document.getElementById('btn-load-example'),
     
     matrixSection: document.getElementById('matrix-section'),
     twoPhaseModelWrapper: document.getElementById('two-phase-model-wrapper'),
@@ -34,15 +32,17 @@ const DOM = {
     btnCloseModal: document.getElementById('btn-close-modal')
 };
 
-// Estado Global del Algoritmo
+// ESTADO GLOBAL DEL ALGORITMO
 let numVars = 0;
 let numConstraints = 0;
 let phase1Steps = [];
 let phase2Steps = [];
-let activePhase = 1; // 1 o 2
+let activePhase = 1; // 1 O 2
 let currentStepIndex = 0;
 
+// OCULTA RESULTADOS Y RESTABLECE LAS ITERACIONES DE AMBAS FASES.
 function invalidarResultados() {
+    // LIMPIA LOS PASOS Y RETORNA EL SELECTOR DE FASE AL ESTADO INICIAL.
     setVisibility(DOM.resultsPanel, false);
     setVisibility(DOM.phaseTransitionBanner, false);
     phase1Steps = [];
@@ -51,11 +51,11 @@ function invalidarResultados() {
     currentStepIndex = 0;
 }
 
-// Configuración de Listeners de Eventos
+// REGISTRA EVENTOS DE FORMULARIO, CÁLCULO, NAVEGACIÓN, PESTAÑAS Y REINICIO.
 function initEventListeners() {
+    // CONECTA LOS BOTONES PRINCIPALES CON SUS CONTROLADORES.
     if (DOM.btnGenerateModel) DOM.btnGenerateModel.addEventListener('click', generarMatrizDosFases);
     if (DOM.btnResetSimplex) DOM.btnResetSimplex.addEventListener('click', reiniciarModulo);
-    if (DOM.btnLoadExample) DOM.btnLoadExample.addEventListener('click', cargarEjemploLibro);
     if (DOM.btnCloseModal) DOM.btnCloseModal.addEventListener('click', () => setVisibility(DOM.errorModal, false));
     if (DOM.btnCalculateTwoPhase) DOM.btnCalculateTwoPhase.addEventListener('click', ejecutarDosFases);
     if (DOM.twoPhaseModelWrapper) {
@@ -66,6 +66,7 @@ function initEventListeners() {
     if (DOM.variableCount) DOM.variableCount.addEventListener('input', invalidarResultados);
     if (DOM.constraintCount) DOM.constraintCount.addEventListener('input', invalidarResultados);
 
+    // CAMBIA A FASE I SOLO CUANDO EXISTEN TABLAS DE ESA FASE.
     if (DOM.tabPhase1) {
         DOM.tabPhase1.addEventListener('click', () => {
             if (phase1Steps.length > 0) {
@@ -77,6 +78,7 @@ function initEventListeners() {
         });
     }
 
+    // CAMBIA A FASE II SOLO CUANDO EXISTEN TABLAS DE ESA FASE.
     if (DOM.tabPhase2) {
         DOM.tabPhase2.addEventListener('click', () => {
             if (phase2Steps.length > 0) {
@@ -88,6 +90,7 @@ function initEventListeners() {
         });
     }
 
+    // NAVEGA A LA ITERACIÓN ANTERIOR SI ESTÁ DISPONIBLE.
     if (DOM.btnPrevStep) {
         DOM.btnPrevStep.addEventListener('click', () => {
             if (currentStepIndex > 0) {
@@ -97,6 +100,7 @@ function initEventListeners() {
         });
     }
 
+    // NAVEGA A LA SIGUIENTE ITERACIÓN DE LA FASE ACTIVA.
     if (DOM.btnNextStep) {
         DOM.btnNextStep.addEventListener('click', () => {
             const currentStepsList = (activePhase === 1) ? phase1Steps : phase2Steps;
@@ -108,12 +112,15 @@ function initEventListeners() {
     }
 }
 
+// ESPERA A QUE EL DOCUMENTO ESTÉ LISTO ANTES DE REGISTRAR LOS EVENTOS.
 document.addEventListener('DOMContentLoaded', initEventListeners);
 
-// =========================================================================
-// 1. GENERACIÓN DINÁMICA DEL FORMULARIO DE MATRIZ
-// =========================================================================
+// =====================================================
+// BLOQUE 2: GENERACIÓN DEL FORMULARIO
+// =====================================================
+// GENERA LOS CAMPOS DEL MODELO; NO RECIBE VALORES Y ACTUALIZA LA INTERFAZ.
 function generarMatrizDosFases() {
+    // INVALIDA LOS RESULTADOS ANTERIORES Y LEE LAS DIMENSIONES SOLICITADAS.
     invalidarResultados();
     numVars = parseInt(DOM.variableCount.value, 10);
     numConstraints = parseInt(DOM.constraintCount.value, 10);
@@ -123,15 +130,17 @@ function generarMatrizDosFases() {
         return;
     }
 
+    // INICIA LA ESTRUCTURA DEL FORMULARIO PARA OBJETIVO Y RESTRICCIONES.
     let html = `
         <div class="objective-function-setup">
             <h4>Función Objetivo Original ($Z$)</h4>
             <div class="matrix-row-simplex">
                 <span class="z-label">Z = </span>`;
     
+    // CREA UN COEFICIENTE DE OBJETIVO PARA CADA VARIABLE.
     for (let j = 1; j <= numVars; j++) {
         html += `
-            <input type="number" id="z-c${j}" class="input-simplex-coeff" placeholder="0" step="any">
+            <input type="number" id="z-c${j}" class="input-simplex-coeff" step="any">
             <span class="var-label">X<sub>${j}</sub> ${j < numVars ? '+' : ''}</span>`;
     }
     
@@ -141,22 +150,24 @@ function generarMatrizDosFases() {
         <div class="constraints-setup">
             <h4>Restricciones del Sistema</h4>`;
 
+    // CREA COEFICIENTES, SELECTOR DE SIGNO Y RHS PARA CADA RESTRICCIÓN.
     for (let i = 1; i <= numConstraints; i++) {
         html += `
             <div class="matrix-row-simplex">
                 <span class="row-label">R${i}:</span>`;
         for (let j = 1; j <= numVars; j++) {
             html += `
-                <input type="number" id="r${i}-c${j}" class="input-simplex-coeff" placeholder="0" step="any">
+                <input type="number" id="r${i}-c${j}" class="input-simplex-coeff" step="any">
                 <span class="var-label">X<sub>${j}</sub> ${j < numVars ? '+' : ''}</span>`;
         }
         html += `
                 <select id="r${i}-sign" class="simplex-sign-select">
+                    <option value="" selected disabled>Selecciona</option>
                     <option value="=">=</option>
                     <option value=">=">&ge;</option>
                     <option value="<=">&le;</option>
                 </select>
-                <input type="number" id="r${i}-rhs" class="input-simplex-coeff rhs-input" placeholder="0" step="any">
+                <input type="number" id="r${i}-rhs" class="input-simplex-coeff rhs-input" step="any">
             </div>`;
     }
     html += `</div>`;
@@ -166,43 +177,12 @@ function generarMatrizDosFases() {
     setVisibility(DOM.resultsPanel, false);
 }
 
-// =========================================================================
-// 2. FUNCIÓN DE PRECARGA: EJEMPLO DE LIBRO (Ejemplo Clásico de Dos Fases)
-// =========================================================================
-function cargarEjemploLibro() {
-    DOM.variableCount.value = 2;
-    DOM.constraintCount.value = 3;
-    DOM.optimizationType.value = 'MIN';
-
-    generarMatrizDosFases();
-
-    // Minimizar Z = 4X1 + X2
-    document.getElementById('z-c1').value = 4;
-    document.getElementById('z-c2').value = 1;
-
-    // R1: 3X1 + X2 = 3
-    document.getElementById('r1-c1').value = 3;
-    document.getElementById('r1-c2').value = 1;
-    document.getElementById('r1-sign').value = '=';
-    document.getElementById('r1-rhs').value = 3;
-
-    // R2: 4X1 + 3X2 >= 6
-    document.getElementById('r2-c1').value = 4;
-    document.getElementById('r2-c2').value = 3;
-    document.getElementById('r2-sign').value = '>=';
-    document.getElementById('r2-rhs').value = 6;
-
-    // R3: X1 + 2X2 <= 4
-    document.getElementById('r3-c1').value = 1;
-    document.getElementById('r3-c2').value = 2;
-    document.getElementById('r3-sign').value = '<=';
-    document.getElementById('r3-rhs').value = 4;
-}
-
-// =========================================================================
-// 3. MOTOR ALGEBRAICO PRINCIPAL: MÉTODO DE DOS FASES
-// =========================================================================
+// =====================================================
+// BLOQUE 3: CÓDIGO PRINCIPAL FASE I
+// =====================================================
+// EJECUTA LAS DOS FASES; NO RECIBE ARGUMENTOS Y ACTUALIZA RESULTADOS E ITERACIONES EN EL DOM.
 function ejecutarDosFases() {
+    // EXIGE UNA MATRIZ GENERADA Y DIMENSIONES VIGENTES ANTES DE INICIAR.
     invalidarResultados();
     if (numVars < 1 || numConstraints < 1) {
         showError('Genera la matriz del modelo antes de calcular.');
@@ -212,7 +192,22 @@ function ejecutarDosFases() {
         showError('Las dimensiones cambiaron. Genera nuevamente la matriz antes de calcular.');
         return;
     }
-    const optType = DOM.optimizationType.value; // "MAX" o "MIN"
+    if (!DOM.optimizationType.value) {
+        showError('Selecciona maximizar o minimizar antes de calcular.');
+        return;
+    }
+    const numericInputs = Array.from(DOM.twoPhaseModelWrapper.querySelectorAll('input[type="number"]'));
+    if (numericInputs.some(input => input.value.trim() === '' || !Number.isFinite(Number(input.value)))) {
+        showError('Completa todos los coeficientes y lados derechos antes de calcular.');
+        return;
+    }
+    const signInputs = Array.from(DOM.twoPhaseModelWrapper.querySelectorAll('.simplex-sign-select'));
+    if (signInputs.some(input => input.value === '')) {
+        showError('Selecciona el signo de cada restricción antes de calcular.');
+        return;
+    }
+    // GUARDA EL SENTIDO DE OPTIMIZACIÓN Y PREPARA LAS ESTRUCTURAS DEL MODELO.
+    const optType = DOM.optimizationType.value; // "MAX" O "MIN"
     phase1Steps = [];
     phase2Steps = [];
 
@@ -221,16 +216,16 @@ function ejecutarDosFases() {
     let constraintTypes = [];
     const constraints = [];
 
-    // Identificar variables adicionales
+    // CLASIFICA VARIABLES ADICIONALES, NORMALIZA RHS NEGATIVO Y ALMACENA RESTRICCIONES.
     for (let i = 1; i <= numConstraints; i++) {
         let sign = document.getElementById(`r${i}-sign`).value;
         const coefficients = Array.from({ length: numVars }, (_, j) => {
             const value = parseFloat(document.getElementById(`r${i}-c${j + 1}`).value);
-            return Number.isNaN(value) ? 0 : value;
+            return value;
         });
         let rhs = parseFloat(document.getElementById(`r${i}-rhs`).value);
-        if (Number.isNaN(rhs)) rhs = 0;
 
+        // MULTIPLICA LA FILA POR -1 Y REVIERTE EL SIGNO DE LA DESIGUALDAD SI RHS ES NEGATIVO.
         if (rhs < 0) {
             coefficients.forEach((value, j) => { coefficients[j] = -value; });
             rhs = -rhs;
@@ -241,6 +236,7 @@ function ejecutarDosFases() {
         constraintTypes.push(sign);
         constraints.push({ coefficients, rhs });
 
+        // CREA HOLGURA PARA <=; EXCESO Y ARTIFICIAL PARA >=; ARTIFICIAL PARA =.
         if (sign === '<=') {
             slackSurplusVars.push({ type: 'slack', constraintIndex: i });
         } else if (sign === '>=') {
@@ -251,31 +247,35 @@ function ejecutarDosFases() {
         }
     }
 
+    // DETERMINA SI ES NECESARIO EJECUTAR LA FASE AUXILIAR.
     const hasArtificials = artificialVars.length > 0;
 
-    // --- CONSTRUCCIÓN CABECERAS Y MATRIZ FASE I ---
+    // CONSTRUYE CABECERAS Y ESTRUCTURA DE LA TABLA DE FASE I.
     let headersP1 = [];
     for (let j = 1; j <= numVars; j++) headersP1.push(`X${j}`);
 
+    // ASIGNA NOMBRES A VARIABLES DE HOLGURA Y EXCESO.
     let sCounter = 1;
     slackSurplusVars.forEach(v => {
         v.name = `S${sCounter++}`;
         headersP1.push(v.name);
     });
 
+    // AÑADE COLUMNAS PARA TODAS LAS VARIABLES ARTIFICIALES.
     let rCounter = 1;
     artificialVars.forEach(v => {
         v.name = `R${rCounter++}`;
         headersP1.push(v.name);
     });
 
-    const totalColsP1 = headersP1.length + 1; // +1 Columna RHS (Solución)
-    let totalRowsP1 = numConstraints + 1;     // +1 Fila r
+    // RESERVA UNA COLUMNA RHS Y UNA FILA AUXILIAR R.
+    const totalColsP1 = headersP1.length + 1; // +1 COLUMNA RHS (SOLUCIÓN)
+    let totalRowsP1 = numConstraints + 1;     // +1 FILA R
 
     let tableauP1 = Array(totalRowsP1).fill(0).map(() => Array(totalColsP1).fill(0));
     let basisP1 = [];
 
-    // Cargar Restricciones en Tabla
+    // CARGA COEFICIENTES, RHS, VARIABLES AUXILIARES Y BASE INICIAL.
     for (let i = 0; i < numConstraints; i++) {
         for (let j = 0; j < numVars; j++) {
             tableauP1[i][j] = constraints[i].coefficients[j];
@@ -284,6 +284,7 @@ function ejecutarDosFases() {
         tableauP1[i][totalColsP1 - 1] = constraints[i].rhs;
 
         const sign = constraintTypes[i];
+        // INSERTA +1 DE HOLGURA, -1 DE EXCESO Y +1 ARTIFICIAL SEGÚN EL TIPO DE FILA.
         if (sign === '<=') {
             const sObj = slackSurplusVars.find(s => s.constraintIndex === i + 1);
             tableauP1[i][headersP1.indexOf(sObj.name)] = 1;
@@ -302,14 +303,15 @@ function ejecutarDosFases() {
     }
     basisP1.push("r");
 
-    // Configuración Fila r (Minimizar r = Suma R_i)
+    // CONSTRUYE LA FILA R PARA MINIMIZAR LA SUMA DE VARIABLES ARTIFICIALES.
     if (hasArtificials) {
+        // ASIGNA EL COEFICIENTE AUXILIAR A CADA VARIABLE ARTIFICIAL.
         artificialVars.forEach(r => {
             const colIdx = headersP1.indexOf(r.name);
             tableauP1[totalRowsP1 - 1][colIdx] = -1;
         });
 
-        // Acondicionamiento Gaussiano: Eliminar coeficientes de R_i de la fila r
+        // ACONDICIONA LA FILA R SUMANDO LAS FILAS CON VARIABLES ARTIFICIALES BÁSICAS.
         for (let i = 0; i < numConstraints; i++) {
             if (basisP1[i].startsWith("R")) {
                 for (let j = 0; j < totalColsP1; j++) {
@@ -319,7 +321,7 @@ function ejecutarDosFases() {
         }
     }
 
-    // Registrar Tabla Inicial (Fase I)
+    // GUARDA LA TABLA INICIAL ACONDICIONADA EN EL HISTORIAL DE FASE I.
     phase1Steps.push({
         matrix: cloneMatrix(tableauP1),
         basis: [...basisP1],
@@ -330,16 +332,15 @@ function ejecutarDosFases() {
         stepTitle: "Tabla Inicial Acondicionada (Fase I)"
     });
 
-    // =========================================================================
-    // SIMPLEX - FASE I
-    // =========================================================================
+    // ITERA SIMPLEX FASE I HASTA OPTIMALIDAD O HASTA EL LÍMITE ESTABLECIDO.
     let isOptimalP1 = false;
     let iterP1 = 0;
 
     while (!isOptimalP1 && iterP1 < 50 && hasArtificials) {
         let lastRow = tableauP1[totalRowsP1 - 1];
+        // SELECCIONA COMO ENTRANTE EL MAYOR COEFICIENTE POSITIVO DE LA FILA R.
         let pivotCol = -1;
-        let maxVal = 1e-6; // Entrada de mayor valor positivo en fila r
+        let maxVal = 1e-6;
 
         for (let j = 0; j < totalColsP1 - 1; j++) {
             if (lastRow[j] > maxVal) {
@@ -348,12 +349,13 @@ function ejecutarDosFases() {
             }
         }
 
+        // SIN COEFICIENTE ENTRANTE, LA FASE I ALCANZÓ SU ÓPTIMO.
         if (pivotCol === -1) {
             isOptimalP1 = true;
             break;
         }
 
-        // Prueba de Razón Mínima
+        // CALCULA RHS / COEFICIENTE POSITIVO Y ELIGE LA RAZÓN MÍNIMA NO NEGATIVA.
         let pivotRow = -1;
         let minRatio = Infinity;
         let currentRatios = Array(numConstraints).fill(null);
@@ -371,16 +373,18 @@ function ejecutarDosFases() {
             }
         }
 
+        // ABORTA SI NINGUNA RESTRICCIÓN PUEDE LIMITAR EL AUMENTO DE LA VARIABLE ENTRANTE.
         if (pivotRow === -1) {
             showError("Fase I no acotada. Verifica las restricciones ingresadas.");
             return;
         }
 
+        // REGISTRA EL PIVOTE Y LAS RAZONES EN LA TABLA ACTUAL.
         phase1Steps[phase1Steps.length - 1].pivotColIndex = pivotCol;
         phase1Steps[phase1Steps.length - 1].pivotRowIndex = pivotRow;
         phase1Steps[phase1Steps.length - 1].ratios = [...currentRatios];
 
-        // Operación Pivote Gauss-Jordan
+        // CAMBIA LA VARIABLE BÁSICA Y NORMALIZA LA FILA PIVOTE.
         basisP1[pivotRow] = headersP1[pivotCol];
         let pivotElement = tableauP1[pivotRow][pivotCol];
 
@@ -388,6 +392,7 @@ function ejecutarDosFases() {
             tableauP1[pivotRow][j] /= pivotElement;
         }
 
+        // ELIMINA LA COLUMNA PIVOTE DE LAS DEMÁS FILAS MEDIANTE GAUSS-JORDAN.
         for (let i = 0; i < totalRowsP1; i++) {
             if (i !== pivotRow) {
                 let factor = tableauP1[i][pivotCol];
@@ -399,6 +404,7 @@ function ejecutarDosFases() {
 
         iterP1++;
 
+        // ALMACENA EL TABLEAU RESULTANTE PARA EL SIGUIENTE PASO.
         phase1Steps.push({
             matrix: cloneMatrix(tableauP1),
             basis: [...basisP1],
@@ -410,10 +416,11 @@ function ejecutarDosFases() {
         });
     }
 
+    // LEE EL VALOR MÍNIMO DE R PARA DETERMINAR LA FACTIBILIDAD DEL MODELO.
     const minRValue = Math.abs(tableauP1[totalRowsP1 - 1][totalColsP1 - 1]);
     if (DOM.phase1RValue) DOM.phase1RValue.innerText = formatNum(minRValue);
 
-    // Evaluación de Factibilidad
+    // EVALÚA LA FACTIBILIDAD: UN MÍNIMO R POSITIVO INDICA QUE EL MODELO ES INFACTIBLE.
     if (hasArtificials && minRValue > 1e-4) {
         showError(`El problema NO tiene solución factible (Infactible). El valor de r_min = ${formatNum(minRValue)} > 0.`);
         if (DOM.modelStatus) {
@@ -427,14 +434,15 @@ function ejecutarDosFases() {
         return;
     }
 
-    // =========================================================================
-    // TRANSICIÓN Y PREPARACIÓN A FASE II
-    // =========================================================================
+    // =====================================================
+    // BLOQUE 4: TRANSICIÓN Y PREPARACIÓN DE FASE II
+    // =====================================================
+    // RETIRA ARTIFICIALES DE LA BASE, ELIMINA SUS COLUMNAS Y RESTAURA LA FUNCIÓN Z ORIGINAL.
     
-    // Limpieza de Variables Artificiales que sigan en la Base con valor 0 (Degeneración)
+    // SI UNA ARTIFICIAL SIGUE EN LA BASE CON VALOR CERO, BUSCA UNA COLUMNA LEGÍTIMA PARA REEMPLAZARLA.
     for (let i = 0; i < numConstraints; i++) {
         if (basisP1[i].startsWith("R")) {
-            // Intentar pivotear con una variable legítima no básica
+            // BUSCA UNA VARIABLE NO ARTIFICIAL QUE PUEDA ENTRAR A LA BASE.
             let candidateCol = -1;
             for (let j = 0; j < headersP1.length; j++) {
                 if (!headersP1[j].startsWith("R") && Math.abs(tableauP1[i][j]) > 1e-6) {
@@ -442,6 +450,7 @@ function ejecutarDosFases() {
                     break;
                 }
             }
+            // PIVOTEA LA VARIABLE NO ARTIFICIAL EN LA BASE CUANDO SE ENCUENTRA UNA CANDIDATA.
             if (candidateCol !== -1) {
                 basisP1[i] = headersP1[candidateCol];
                 let pivotElement = tableauP1[i][candidateCol];
@@ -456,16 +465,16 @@ function ejecutarDosFases() {
         }
     }
 
-    // 1. Omitir columnas de variables artificiales R_i
+    // DESCARTA LAS COLUMNAS DE VARIABLES ARTIFICIALES R_I Y REDIMENSIONA EL TABLEAU.
     let headersP2 = headersP1.filter(h => !h.startsWith("R"));
-    const totalColsP2 = headersP2.length + 1; // +1 Columna RHS
-    const totalRowsP2 = numConstraints + 1;   // +1 Fila Z
+    const totalColsP2 = headersP2.length + 1; // +1 COLUMNA RHS
+    const totalRowsP2 = numConstraints + 1;   // +1 FILA Z
 
     let tableauP2 = Array(totalRowsP2).fill(0).map(() => Array(totalColsP2).fill(0));
     let basisP2 = basisP1.slice(0, numConstraints);
     basisP2.push("Z");
 
-    // Copiar cuerpo de matriz resultante omitiendo columnas R_i
+    // COPIA RESTRICCIONES Y RHS A LA TABLA DE FASE II SIN COLUMNAS ARTIFICIALES.
     for (let i = 0; i < numConstraints; i++) {
         for (let j = 0; j < headersP2.length; j++) {
             let origColIdx = headersP1.indexOf(headersP2[j]);
@@ -474,15 +483,15 @@ function ejecutarDosFases() {
         tableauP2[i][totalColsP2 - 1] = tableauP1[i][totalColsP1 - 1]; // RHS
     }
 
-    // 2. Insertar Coeficientes de la Función Objetivo Original Z
+    // INSERTA LOS COEFICIENTES DE LA FUNCIÓN OBJETIVO ORIGINAL EN LA FILA Z.
     for (let j = 0; j < numVars; j++) {
         let val = parseFloat(document.getElementById(`z-c${j+1}`).value);
-        let coeff = isNaN(val) ? 0 : val;
-        // Forma Estándar: Z - c1*X1 - c2*X2 ... = 0
+        let coeff = val;
+        // REPRESENTA LA FUNCIÓN OBJETIVO EN FORMA ESTÁNDAR.
         tableauP2[totalRowsP2 - 1][j] = (optType === "MAX") ? -coeff : coeff;
     }
 
-    // 3. Acondicionamiento Gauss-Jordan de la Fila Z según la Base Actual
+    // ACONDICIONA LA FILA Z MEDIANTE GAUSS-JORDAN SEGÚN LA BASE HEREDADA DE FASE I.
     for (let i = 0; i < numConstraints; i++) {
         const basicVarName = basisP2[i];
         const colIdxInP2 = headersP2.indexOf(basicVarName);
@@ -507,14 +516,16 @@ function ejecutarDosFases() {
         stepTitle: "Tabla Inicial Acondicionada (Fase II)"
     });
 
-    // =========================================================================
-    // SIMPLEX - FASE II (Optimización Final)
-    // =========================================================================
+    // =====================================================
+    // BLOQUE 5: CÓDIGO PRINCIPAL FASE II
+    // =====================================================
+    // EJECUTA SIMPLEX PARA OPTIMIZAR EL MODELO ORIGINAL DESDE LA BASE FACTIBLE.
     let isOptimalP2 = false;
     let iterP2 = 0;
 
     while (!isOptimalP2 && iterP2 < 50) {
         let lastRow = tableauP2[totalRowsP2 - 1];
+        // SELECCIONA LA COLUMNA PIVOTE CON EL COEFICIENTE MÁS NEGATIVO DE LA FILA Z.
         let pivotCol = -1;
 
         let minVal = -1e-6;
@@ -525,11 +536,13 @@ function ejecutarDosFases() {
             }
         }
 
+        // SI NO HAY COSTO REDUCIDO NEGATIVO, NO SE REQUIEREN MÁS PIVOTEOS.
         if (pivotCol === -1) {
             isOptimalP2 = true;
             break;
         }
 
+        // CALCULA LA RAZÓN MÍNIMA ENTRE RHS Y COEFICIENTES POSITIVOS DE LA COLUMNA PIVOTE.
         let pivotRow = -1;
         let minRatio = Infinity;
         let currentRatios = Array(numConstraints).fill(null);
@@ -547,16 +560,18 @@ function ejecutarDosFases() {
             }
         }
 
+        // SIN FILA SALIENTE, EL MODELO ORIGINAL NO ESTÁ ACOTADO.
         if (pivotRow === -1) {
             showError("El problema no está acotado (solución no acotada en Fase II).");
             return;
         }
 
+        // REGISTRA EL PIVOTE Y SUS RAZONES EN LA TABLA ACTUAL.
         phase2Steps[phase2Steps.length - 1].pivotColIndex = pivotCol;
         phase2Steps[phase2Steps.length - 1].pivotRowIndex = pivotRow;
         phase2Steps[phase2Steps.length - 1].ratios = [...currentRatios];
 
-        // Pivoteo
+        // CAMBIA LA BASE Y NORMALIZA LA FILA PIVOTE.
         basisP2[pivotRow] = headersP2[pivotCol];
         let pivotElement = tableauP2[pivotRow][pivotCol];
 
@@ -564,6 +579,7 @@ function ejecutarDosFases() {
             tableauP2[pivotRow][j] /= pivotElement;
         }
 
+        // APLICA ELIMINACIÓN GAUSS-JORDAN PARA ANULAR LA COLUMNA PIVOTE.
         for (let i = 0; i < totalRowsP2; i++) {
             if (i !== pivotRow) {
                 let factor = tableauP2[i][pivotCol];
@@ -575,6 +591,7 @@ function ejecutarDosFases() {
 
         iterP2++;
 
+        // GUARDA LA TABLA RESULTANTE PARA EL HISTORIAL DE FASE II.
         phase2Steps.push({
             matrix: cloneMatrix(tableauP2),
             basis: [...basisP2],
@@ -586,6 +603,7 @@ function ejecutarDosFases() {
         });
     }
 
+    // EXTRAE Y PRESENTA EL VALOR OBJETIVO FINAL.
     let finalZ = tableauP2[totalRowsP2 - 1][totalColsP2 - 1];
     if (optType === "MAX") finalZ = -finalZ;
 
@@ -597,17 +615,19 @@ function ejecutarDosFases() {
 
     setVisibility(DOM.resultsPanel, true);
     
-    // Iniciar desplegando por defecto la Fase II
+    // INICIAR DESPLEGANDO POR DEFECTO LA FASE II
     activePhase = 2;
     currentStepIndex = 0;
     actualizarPestañasUX();
     renderPasoActual();
 }
 
-// =========================================================================
-// 4. RENDERIZADO VISUAL Y TABLAS DE ITERACIÓN
-// =========================================================================
+// =====================================================
+// BLOQUE 6: RENDERIZADO, PESTAÑAS Y AUXILIARES
+// =====================================================
+// ACTUALIZA LA PESTAÑA ACTIVA Y LA VISIBILIDAD DEL BANNER; NO RECIBE NI DEVUELVE VALORES.
 function actualizarPestañasUX() {
+    // SINCRONIZA LAS CLASES ACTIVAS CON LA FASE SELECCIONADA.
     if (activePhase === 1) {
         DOM.tabPhase1.classList.add('active');
         DOM.tabPhase2.classList.remove('active');
@@ -619,7 +639,9 @@ function actualizarPestañasUX() {
     }
 }
 
+// RENDERIZA LA ITERACIÓN ACTIVA DE LA FASE SELECCIONADA Y ACTUALIZA LA NAVEGACIÓN.
 function renderPasoActual() {
+    // SELECCIONA EL HISTORIAL DE LA FASE Y SALE SI AÚN NO HAY TABLAS.
     const stepsList = (activePhase === 1) ? phase1Steps : phase2Steps;
     if (!stepsList || stepsList.length === 0) return;
 
@@ -630,6 +652,7 @@ function renderPasoActual() {
         DOM.iterationCounter.innerText = `${iter.stepTitle.toUpperCase()} - [ PASO ${currentStepIndex} DE ${totalSteps} ]`;
     }
 
+    // ACTUALIZA EL ESTADO DE LOS BOTONES SEGÚN EL ÍNDICE DE ITERACIÓN.
     if (DOM.btnPrevStep) {
         DOM.btnPrevStep.style.opacity = currentStepIndex === 0 ? "0.3" : "1";
         DOM.btnPrevStep.style.pointerEvents = currentStepIndex === 0 ? "none" : "auto";
@@ -646,6 +669,7 @@ function renderPasoActual() {
                     <tr>
                         <th class="th-base">Base</th>`;
     
+    // GENERA ENCABEZADOS Y RECORRE EL TABLEAU PARA RESALTAR PIVOTES Y RAZONES.
     iter.headers.forEach(h => {
         let colorClass = "header-var-default";
         if (h.startsWith("R")) colorClass = "header-var-artificial";
@@ -660,6 +684,7 @@ function renderPasoActual() {
                 </thead>
                 <tbody>`;
 
+    // CREA UNA FILA HTML PARA CADA RESTRICCIÓN Y PARA LA FILA OBJETIVO.
     for (let i = 0; i < iter.matrix.length; i++) {
         const isObjRow = (i === iter.matrix.length - 1);
         const isPivotRow = (i === iter.pivotRowIndex);
@@ -670,6 +695,7 @@ function renderPasoActual() {
                         ${iter.basis[i]}
                     </td>`;
 
+        // RESALTA EL ELEMENTO PIVOTE Y FORMATEA LOS VALORES DE CADA CELDA.
         for (let j = 0; j < iter.matrix[i].length; j++) {
             const isPivotCol = (j === iter.pivotColIndex);
             let cellClass = '';
@@ -683,6 +709,7 @@ function renderPasoActual() {
             html += `<td ${cellClass}>${formatNum(iter.matrix[i][j])}</td>`;
         }
 
+        // AGREGA RAZÓN EN LAS FILAS DE RESTRICCIÓN Y DEJA VACÍA LA FILA OBJETIVO.
         if (!isObjRow) {
             let ratioVal = (iter.ratios && iter.ratios[i] !== undefined && iter.ratios[i] !== null)
                 ? (isFinite(iter.ratios[i]) && iter.ratios[i] >= 0 ? formatNum(iter.ratios[i]) : '&infin;')
@@ -704,18 +731,18 @@ function renderPasoActual() {
     }
 }
 
-// =========================================================================
-// 5. FUNCIONES AUXILIARES DE SOPORTE
-// =========================================================================
+// COPIA UNA MATRIZ POR FILAS; RECIBE UNA MATRIZ Y RETORNA UNA COPIA INDEPENDIENTE.
 function cloneMatrix(matrix) {
     return matrix.map(row => [...row]);
 }
 
+// FORMATEA UN NÚMERO PARA SU PRESENTACIÓN; RECIBE UN NÚMERO Y RETORNA UNA CADENA.
 function formatNum(num) {
     if (Math.abs(num) < 1e-5) return "0";
     return Number.isInteger(num) ? num.toString() : num.toFixed(2);
 }
 
+// MUESTRA UN ERROR EN EL MODAL O EN ALERT; RECIBE EL MENSAJE Y NO DEVUELVE VALOR.
 function showError(msg) {
     if (DOM.errorMessage && DOM.errorModal) {
         DOM.errorMessage.innerText = msg;
@@ -725,13 +752,17 @@ function showError(msg) {
     }
 }
 
+// CONTROLA LA VISIBILIDAD DE UN ELEMENTO; RECIBE EL ELEMENTO, ESTADO Y DISPLAY.
 function setVisibility(element, visible, display = 'block') {
+    // IGNORA ELEMENTOS INEXISTENTES Y APLICA CLASE Y DISPLAY SEGÚN EL ESTADO.
     if (!element) return;
     element.classList.toggle('display-none', !visible);
     element.style.display = visible ? display : 'none';
 }
 
+// REINICIA CONTADORES, FORMULARIO, RESULTADOS Y PASOS; NO RECIBE NI DEVUELVE VALORES.
 function reiniciarModulo() {
+    // VACÍA LOS CAMPOS CONFIGURABLES Y OCULTA LOS PANELES DEL PROCESO.
     if (DOM.variableCount) DOM.variableCount.value = '';
     if (DOM.constraintCount) DOM.constraintCount.value = '';
     setVisibility(DOM.matrixSection, false);

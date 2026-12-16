@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TORA Advanced - Método Gráfico</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Librería para el gráfico -->
+    <!-- LIBRERÍA PARA EL GRÁFICO -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     
     <style>
-        /* Estilos base del Menú Principal */
+        /* ESTILOS BASE DEL MENÚ PRINCIPAL */
         body { 
             background-color: #0b0914; 
             color: #e2e8f0;
@@ -57,7 +57,7 @@
 </head>
 <body class="min-h-screen font-sans antialiased p-6 md:p-8"> 
 
-    <!-- Barra Superior -->
+    <!-- BARRA SUPERIOR -->
     <nav class="max-w-7xl mx-auto mb-8 flex flex-col md:flex-row justify-between items-center gap-4">
         <a href="../../index.html" class="text-cyan-400 hover:text-cyan-300 flex items-center gap-2 transition-colors font-semibold">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
@@ -70,29 +70,30 @@
         </h1>
     </nav>
 
-    <!-- Contenedor Principal -->
+    <!-- CONTENEDOR PRINCIPAL -->
     <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
         
-        <!-- COLUMNA IZQUIERDA: Controles -->
+        <!-- COLUMNA IZQUIERDA: CONTROLES -->
         <section class="lg:col-span-4 flex flex-col gap-6">
             
-            <!-- Función Objetivo -->
+            <!-- FUNCIÓN OBJETIVO -->
             <div class="panel-tora rounded-2xl p-6 shadow-lg">
                 <h2 class="text-lg font-bold text-white mb-4 border-l-4 border-cyan-500 pl-2">1. Función Objetivo</h2>
                 
                 <div class="flex items-center gap-3 mb-4">
                     <select id="tipo-opt" class="input-tora rounded p-2 font-bold text-cyan-400 w-1/3">
+                        <option value="" selected disabled>Selecciona</option>
                         <option value="max">MAX Z</option>
                         <option value="min">MIN Z</option>
                     </select>
                     <span class="font-bold text-lg">=</span>
-                    <input type="number" id="z-x1" value="3" class="input-tora rounded p-2 w-1/4 text-center font-bold"> <span class="text-fuchsia-400 font-bold">X₁</span>
+                    <input type="number" id="z-x1" class="input-tora rounded p-2 w-1/4 text-center font-bold"> <span class="text-fuchsia-400 font-bold">X₁</span>
                     <span class="font-bold text-lg">+</span>
-                    <input type="number" id="z-x2" value="2" class="input-tora rounded p-2 w-1/4 text-center font-bold"> <span class="text-cyan-400 font-bold">X₂</span>
+                    <input type="number" id="z-x2" class="input-tora rounded p-2 w-1/4 text-center font-bold"> <span class="text-cyan-400 font-bold">X₂</span>
                 </div>
             </div>
 
-            <!-- Restricciones -->
+            <!-- RESTRICCIONES -->
             <div class="panel-tora rounded-2xl p-6 shadow-lg">
                 <div class="flex justify-between items-center mb-4 border-l-4 border-fuchsia-500 pl-2">
                     <h2 class="text-lg font-bold text-white">2. Restricciones</h2>
@@ -100,17 +101,15 @@
                 </div>
                 
                 <div id="restricciones-container" class="space-y-3 mb-4 max-h-[250px] overflow-y-auto pr-2">
-                    <!-- Restricciones inyectadas por JS -->
+                    <!-- RESTRICCIONES INYECTADAS POR JS -->
                 </div>
-                <p class="text-xs text-slate-500 mb-4">*X₁, X₂ ≥ 0 (No negatividad incluida)</p>
-
                 <button onclick="resolverGrafico()" class="btn-neon w-full font-semibold py-2.5 rounded-lg flex justify-center items-center gap-2">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                     Calcular y Graficar
                 </button>
             </div>
 
-            <!-- Panel de Resultados -->
+            <!-- PANEL DE RESULTADOS -->
             <div id="panel-resultados" class="panel-tora rounded-2xl p-6 shadow-lg hidden fade-in">
                 <h2 class="text-lg font-bold text-white mb-2 border-l-4 border-green-500 pl-2">Solución Óptima</h2>
                 <div id="texto-resultado" class="text-slate-300 text-sm mb-3"></div>
@@ -122,7 +121,7 @@
 
         </section>
 
-        <!-- COLUMNA DERECHA: Gráfico -->
+        <!-- COLUMNA DERECHA: GRÁFICO -->
         <section class="lg:col-span-8 flex flex-col gap-6">
             
             <div class="panel-tora rounded-2xl p-6 shadow-lg h-[600px] flex flex-col">
@@ -140,13 +139,6 @@
         let contadorRestricciones = 0;
         let chartInstance = null;
 
-        // Añadir una restricción inicial al cargar
-        window.onload = () => {
-            agregarRestriccion(2, 1, '<=', 18);
-            agregarRestriccion(2, 3, '<=', 42);
-            agregarRestriccion(3, 1, '<=', 24);
-        };
-
         document.getElementById('tipo-opt').addEventListener('change', invalidarGrafico);
         document.getElementById('z-x1').addEventListener('input', invalidarGrafico);
         document.getElementById('z-x2').addEventListener('input', invalidarGrafico);
@@ -163,7 +155,7 @@
             }
         }
 
-        function agregarRestriccion(x1 = 1, x2 = 1, op = '<=', rhs = 10) {
+        function agregarRestriccion() {
             contadorRestricciones++;
             const id = contadorRestricciones;
             const container = document.getElementById('restricciones-container');
@@ -173,14 +165,15 @@
             div.className = "flex items-center gap-2 fade-in bg-[#0b0914] p-2 rounded border border-[#2d2252]";
             
             div.innerHTML = `
-                <input type="number" id="r${id}-x1" value="${x1}" class="input-tora rounded p-1 w-1/4 text-center text-sm"> <span class="text-fuchsia-400 text-xs font-bold">X₁</span>
+                <input type="number" id="r${id}-x1" class="input-tora rounded p-1 w-1/4 text-center text-sm"> <span class="text-fuchsia-400 text-xs font-bold">X₁</span>
                 <span class="font-bold">+</span>
-                <input type="number" id="r${id}-x2" value="${x2}" class="input-tora rounded p-1 w-1/4 text-center text-sm"> <span class="text-cyan-400 text-xs font-bold">X₂</span>
+                <input type="number" id="r${id}-x2" class="input-tora rounded p-1 w-1/4 text-center text-sm"> <span class="text-cyan-400 text-xs font-bold">X₂</span>
                 <select id="r${id}-op" class="input-tora rounded p-1 text-sm w-1/4 font-bold text-center">
-                    <option value="<=" ${op === '<=' ? 'selected' : ''}>≤</option>
-                    <option value=">=" ${op === '>=' ? 'selected' : ''}>≥</option>
+                    <option value="" selected disabled>Signo</option>
+                    <option value="<=">≤</option>
+                    <option value=">=">≥</option>
                 </select>
-                <input type="number" id="r${id}-rhs" value="${rhs}" class="input-tora rounded p-1 w-1/4 text-center text-sm">
+                <input type="number" id="r${id}-rhs" class="input-tora rounded p-1 w-1/4 text-center text-sm">
                 <button onclick="eliminarRestriccion(${id})" class="text-red-500 hover:text-red-400 ml-1">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
@@ -200,6 +193,10 @@
         function resolverGrafico() {
             invalidarGrafico();
             const tipo = document.getElementById('tipo-opt').value;
+            if (!tipo) {
+                alert('Selecciona maximizar o minimizar.');
+                return;
+            }
             let c1;
             let c2;
             const restricciones = [];
@@ -209,15 +206,22 @@
                 c2 = leerNumero('z-x2');
                 for (const nodo of document.getElementById('restricciones-container').children) {
                     const id = nodo.id.split('-')[1];
+                    const op = document.getElementById(`r${id}-op`).value;
+                    if (!op) throw new Error('Selecciona el signo de cada restricción.');
                     restricciones.push({
                         a1: leerNumero(`r${id}-x1`),
                         a2: leerNumero(`r${id}-x2`),
-                        op: document.getElementById(`r${id}-op`).value,
+                        op,
                         b: leerNumero(`r${id}-rhs`)
                     });
                 }
             } catch (error) {
                 alert(error.message);
+                return;
+            }
+
+            if (restricciones.length === 0) {
+                alert('Añade al menos una restricción.');
                 return;
             }
 
@@ -295,7 +299,6 @@
             const escalaGrafico = Math.max(10, ...puntosFactibles.flatMap(punto => [punto.x, punto.y])) * 1.2;
             document.getElementById('valor-z').textContent = zOptimo.toFixed(2);
             document.getElementById('texto-resultado').innerHTML = `
-                El valor óptimo se encuentra en el vértice:<br>
                 <span class="text-fuchsia-400 font-bold">X₁ = ${optimo.x.toFixed(2)}</span> ,
                 <span class="text-cyan-400 font-bold">X₂ = ${optimo.y.toFixed(2)}</span>
             `;
@@ -366,36 +369,36 @@
 
             const datasets = [];
             
-            // 1. Añadir el área/polígono de puntos factibles (Scatter points)
+            // 1. AÑADIR EL ÁREA/POLÍGONO DE PUNTOS FACTIBLES (SCATTER POINTS)
             datasets.push({
                 label: 'Vértices Factibles',
                 data: factibles,
-                backgroundColor: '#22d3ee', // Cyan
+                backgroundColor: '#22d3ee', // CYAN
                 borderColor: '#22d3ee',
                 pointRadius: 6,
                 type: 'scatter',
                 order: 1
             });
 
-            // 2. Añadir el punto Óptimo (Destacado)
+            // 2. AÑADIR EL PUNTO ÓPTIMO (DESTACADO)
             datasets.push({
                 label: 'Punto Óptimo',
                 data: [{x: optimo.x, y: optimo.y}],
-                backgroundColor: '#d946ef', // Fuchsia
+                backgroundColor: '#d946ef', // FUCHSIA
                 borderColor: '#fff',
                 borderWidth: 2,
                 pointRadius: 10,
                 type: 'scatter',
-                order: 0 // Dibujar encima
+                order: 0 // DIBUJAR ENCIMA
             });
 
-            // 3. Dibujar las líneas de las restricciones
+            // 3. DIBUJAR LAS LÍNEAS DE LAS RESTRICCIONES
             let limite = Math.ceil(maxEscala * 1.2);
             const colores = ['#94a3b8', '#818cf8', '#34d399', '#fbbf24', '#f87171'];
 
             restriccionesReales.forEach((r, i) => {
                 let puntosLinea = [];
-                // Si la línea es vertical (a2 = 0)
+                // SI LA LÍNEA ES VERTICAL (A2 = 0)
                 if (r.a2 === 0 && r.a1 !== 0) {
                     puntosLinea = [{x: r.b/r.a1, y: 0}, {x: r.b/r.a1, y: limite}];
                 } 

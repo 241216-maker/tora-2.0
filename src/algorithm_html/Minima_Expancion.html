@@ -8,7 +8,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
     
-    <!-- Vinculando el CSS desde la carpeta 'css' -->
+    <!-- VINCULANDO EL CSS DESDE LA CARPETA 'CSS' -->
      <link rel="stylesheet" href="../styles/Minima_Expancion.css">
 </head>
 <body>
@@ -16,27 +16,26 @@
     <header class="app-header">
         <a href="../../index.html" class="btn btn-purple" style="display: inline-block; width: auto; margin-bottom: 12px; text-decoration: none;">Volver al menú</a>
         <h1 class="main-title">Árbol de Mínima Expansión</h1>
-        <p class="sub-title">Algoritmo de Prim paso a paso (Nodos y Aristas Direccionales)</p>
     </header>
 
     <main class="dashboard-container">
-        <!-- Panel Izquierdo: Controles -->
+        <!-- PANEL IZQUIERDO: CONTROLES -->
         <div class="left-column">
             <section class="network-card">
                 <h2 class="card-title">1. Registrar Red</h2>
                 <div class="form-row">
                     <div class="form-group half">
                         <label>Nodo Origen:</label>
-                        <input type="text" id="edge-source" placeholder="Ej. A">
+                        <input type="text" id="edge-source">
                     </div>
                     <div class="form-group half">
                         <label>Nodo Destino:</label>
-                        <input type="text" id="edge-target" placeholder="Ej. B">
+                        <input type="text" id="edge-target">
                     </div>
                 </div>
                 <div class="form-group">
                     <label>Distancia / Costo:</label>
-                    <input type="number" id="edge-weight" min="0" placeholder="Ej. 5">
+                    <input type="number" id="edge-weight" min="0">
                 </div>
                 <button type="button" id="btn-add-edge" class="btn btn-purple">Añadir Conexión</button>
             </section>
@@ -52,7 +51,7 @@
                 <h2 class="card-title">2. Ejecutar Algoritmo</h2>
                 <button type="button" id="btn-calculate-mst" class="btn btn-neon-blue">Iniciar Algoritmo</button>
                 
-                <!-- Controles de Iteración -->
+                <!-- CONTROLES DE ITERACIÓN -->
                 <div id="iteration-controls" style="display: none; margin-top: 15px;">
                     <div class="status-box" id="iteration-status">Paso 0: Preparando red...</div>
                     <button type="button" id="btn-next-step" class="btn btn-purple" style="margin-top: 10px;">Siguiente Iteración ➔</button>
@@ -60,7 +59,7 @@
             </section>
         </div>
 
-        <!-- Panel Derecho: Visualización -->
+        <!-- PANEL DERECHO: VISUALIZACIÓN -->
         <div class="right-column">
             <section class="visualization-card">
                 <div class="card-header-flex">
@@ -98,7 +97,7 @@
         </div>
     </main>
 
-    <!-- Vinculando el JS desde la carpeta 'js' -->
+    <!-- VINCULANDO EL JS DESDE LA CARPETA 'JS' -->
     <script type="module" src="../core/networks/Minima_Expancion.js"></script>
 </body>
 </html>

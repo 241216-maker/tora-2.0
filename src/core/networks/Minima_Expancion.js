@@ -1,4 +1,10 @@
+// MÓDULO ÁRBOL DE EXPANSIÓN MÍNIMA: ALGORITMO DE PRIM
+// =====================================================
+// BLOQUE 1: REFERENCIAS DEL DOM Y ESTADO
+// =====================================================
+// INICIALIZA EL MÓDULO CUANDO EL DOM ESTÁ DISPONIBLE.
 document.addEventListener('DOMContentLoaded', () => {
+    // GUARDA LAS ARISTAS, LOS NODOS, LOS PASOS Y LA SIMULACIÓN DEL GRAFO.
     let listaEnlaces = [];
     let conjuntoNodos = new Set();
     
@@ -23,6 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
         metricTotal: document.getElementById('metric-total-weight')
     };
 
+    // ESCAPA TEXTO PARA INSERTARLO DE FORMA SEGURA EN HTML; RECIBE UN VALOR Y DEVUELVE UNA CADENA.
     function escapeHTML(value) {
         return String(value).replace(/[&<>"']/g, character => ({
             '&': '&amp;',
@@ -33,6 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
         })[character]);
     }
 
+    // DESCARTA RESULTADOS OBSOLETOS Y REINICIA LOS CONTROLES DEL ALGORITMO.
     function invalidarCalculo() {
         pasosAlgoritmo = [];
         pasoActual = 0;
@@ -47,11 +55,16 @@ document.addEventListener('DOMContentLoaded', () => {
         if (inputs.statusBox) inputs.statusBox.textContent = 'Red modificada. Inicia de nuevo el algoritmo.';
     }
 
+    // =====================================================
+    // BLOQUE 2: ENTRADA DE DATOS, VALIDACIONES Y LIMPIEZA
+    // =====================================================
+    // VALIDA Y AGREGA UNA ARISTA NO DIRIGIDA A PARTIR DE LOS CAMPOS DEL FORMULARIO.
     inputs.btnAñadir.addEventListener('click', () => {
         const u = inputs.origen.value.trim().toUpperCase();
         const v = inputs.destino.value.trim().toUpperCase();
         const peso = parseFloat(inputs.peso.value);
         
+        // RECHAZA NODOS VACÍOS, IGUALES O PESOS VACÍOS, INVÁLIDOS Y NEGATIVOS.
         if (!u || !v || u === v) return alert('Nodos inválidos.');
         if (isNaN(peso) || peso < 0) return alert('Costo inválido.');
         
@@ -71,6 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
         dibujarRedEstatica();
     });
 
+    // BORRA LA RED COMPLETA Y LIMPIA SUS RESULTADOS SI EL USUARIO LO CONFIRMA.
     if(inputs.btnClear) {
         inputs.btnClear.addEventListener('click', () => {
             if(confirm("¿Estás seguro de que deseas borrar toda la red?")) {
@@ -84,6 +98,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // RENDERIZA LA LISTA DE ARISTAS Y SUS CONTROLES DE BORRADO; ACTUALIZA EL DOM.
     function actualizarLista() {
         if(!inputs.liveList) return;
         inputs.liveList.innerHTML = listaEnlaces.length === 0 ? '<p class="empty-notice">No hay conexiones en la red.</p>' : '';
@@ -110,32 +125,42 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // =====================================================
+    // BLOQUE 3: CÓDIGO PRINCIPAL DEL ALGORITMO
+    // =====================================================
+    // GENERA Y DEVUELVE LOS PASOS DE PRIM, EL COSTO Y LAS ARISTAS DEL ÁRBOL.
     function generarPasosPrim() {
+        // ORDENA LOS NODOS Y EXIGE UNA RED CON AL MENOS UN NODO.
         let nodos = Array.from(conjuntoNodos).sort();
         if (nodos.length === 0) throw new Error("No hay nodos para calcular.");
 
         let pasos = [];
+        // INICIALIZA C_K CON EL NODO RAÍZ Y C_K_COMPLEMENTO CON LOS NODOS RESTANTES.
         let Ck = new Set([nodos[0]]); 
         let Ck_bar = new Set(nodos.slice(1));
         let mstActual = [];
         let costoAcumulado = 0;
 
+        // REGISTRA EL ESTADO INICIAL SIN ARISTAS SELECCIONADAS.
         pasos.push({
             iteracion: 0,
             conectados: new Set(Ck),
             aristasMST: [...mstActual],
             aristaEvaluada: null,
-            mensaje: `<strong>Paso 0:</strong> Iniciamos en el nodo <strong>${escapeHTML(nodos[0])}</strong>.`
+            mensaje: `Paso 0 | Nodo inicial: ${escapeHTML(nodos[0])}`
         });
 
         let iteracion = 1;
 
+        // REPITE HASTA QUE TODOS LOS NODOS PERTENEZCAN AL ÁRBOL.
         while (Ck_bar.size > 0) {
+            // PREPARA LA BÚSQUEDA DE LA ARISTA DE MENOR PESO ENTRE AMBOS CONJUNTOS.
             let aristaMinima = null;
             let pesoMinimo = Infinity;
             let nodoOrigenReal = null;
             let nodoDestinoReal = null;
 
+            // EXAMINA LAS ARISTAS Y CONSERVA LA DE MENOR PESO QUE CRUZA EL CORTE.
             for (let e of listaEnlaces) {
                 let uEnCk = Ck.has(e.origen), vEnCk = Ck.has(e.destino);
                 let uEnBar = Ck_bar.has(e.origen), vEnBar = Ck_bar.has(e.destino);
@@ -150,21 +175,25 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
+            // TERMINA CON ERROR SI NO EXISTE UNA ARISTA QUE CONECTE LOS DOS CONJUNTOS.
             if (!aristaMinima) throw new Error("Red desconectada. Faltan enlaces para unir todos los nodos.");
 
+            // AGREGA LA ARISTA MÍNIMA AL ÁRBOL Y ACTUALIZA EL COSTO ACUMULADO.
             mstActual.push(aristaMinima);
             costoAcumulado += pesoMinimo;
             
+            // MUEVE EL NODO NUEVO AL CONJUNTO CONECTADO.
             Ck.add(nodoDestinoReal);
             Ck_bar.delete(nodoDestinoReal);
 
+            // GUARDA EL ESTADO ACTUAL PARA LA NAVEGACIÓN PASO A PASO.
             pasos.push({
                 iteracion: iteracion,
                 conectados: new Set(Ck),
                 aristasMST: [...mstActual],
                 aristaEvaluada: aristaMinima,
                 direccion: { de: nodoOrigenReal, a: nodoDestinoReal },
-                mensaje: `<strong>Iteración ${iteracion}:</strong> Conectamos <strong>${escapeHTML(nodoOrigenReal)} ➔ ${escapeHTML(nodoDestinoReal)}</strong> (Costo: ${pesoMinimo}).`
+                mensaje: `Iteración ${iteracion} | ${escapeHTML(nodoOrigenReal)} → ${escapeHTML(nodoDestinoReal)} | Costo: ${pesoMinimo}`
             });
             iteracion++;
         }
@@ -172,6 +201,10 @@ document.addEventListener('DOMContentLoaded', () => {
         return { pasos, costoFinal: costoAcumulado, mstFinal: mstActual };
     }
 
+    // =====================================================
+    // BLOQUE 4: DIBUJO DE LA RED CON D3
+    // =====================================================
+    // DIBUJA NODOS Y ARISTAS; CALCULA POSICIONES MEDIANTE UNA SIMULACIÓN DE FUERZAS.
     function dibujarRedEstatica() {
         const contenedor = document.getElementById('network-svg-container');
         if(!contenedor) return;
@@ -199,18 +232,21 @@ document.addEventListener('DOMContentLoaded', () => {
             .attr("d", "M0,-5L10,0L0,5")
             .attr("fill", d => d === "active" ? "#bd5bf7" : (d === "mst" ? "#00f0ff" : "#4a485c"));
 
+        // PREPARA LOS DATOS DEL GRAFO Y LOS MARCADORES DIRECCIONALES.
         const nodosData = Array.from(conjuntoNodos).map(id => ({ id }));
         const enlacesData = listaEnlaces.map(e => ({ source: e.origen, target: e.destino, peso: e.peso, id: e.id }));
 
         // --- AJUSTES FÍSICOS EXTREMOS PARA MAYOR SEPARACIÓN ---
+        // EJECUTA LA SIMULACIÓN DE FUERZAS PARA SEPARAR Y UBICAR LOS NODOS.
         simulacionD3 = d3.forceSimulation(nodosData)
-            .force("link", d3.forceLink(enlacesData).id(d => d.id).distance(300)) // Aumentado a 300px
-            .force("charge", d3.forceManyBody().strength(-4500)) // Fuerza de repulsión masiva
+            .force("link", d3.forceLink(enlacesData).id(d => d.id).distance(300)) // AUMENTADO A 300PX
+            .force("charge", d3.forceManyBody().strength(-4500)) // FUERZA DE REPULSIÓN MASIVA
             .force("center", d3.forceCenter(width / 2, height / 2))
-            .force("x", d3.forceX(width / 2).strength(0.02)) // Gravedad central muy débil
-            .force("y", d3.forceY(height / 2).strength(0.02)) // Gravedad central muy débil
+            .force("x", d3.forceX(width / 2).strength(0.02)) // GRAVEDAD CENTRAL MUY DÉBIL
+            .force("y", d3.forceY(height / 2).strength(0.02)) // GRAVEDAD CENTRAL MUY DÉBIL
             .stop(); 
 
+        // AVANZA LA SIMULACIÓN UN NÚMERO FIJO DE TICKS ANTES DE DIBUJAR.
         for (let i = 0; i < 300; ++i) {
             simulacionD3.tick();
         }
@@ -221,6 +257,7 @@ document.addEventListener('DOMContentLoaded', () => {
             d.y = Math.max(padding, Math.min(height - padding, d.y));
         });
 
+        // DIBUJA LAS ARISTAS, SUS COSTOS Y LOS NODOS EN LAS POSICIONES CALCULADAS.
         const lineas = svg.selectAll(".link").data(enlacesData).enter().append("line")
             .attr("class", "link")
             .attr("stroke", "#2b2a3b")
@@ -250,7 +287,12 @@ document.addEventListener('DOMContentLoaded', () => {
         nodos.attr("transform", d => `translate(${d.x},${d.y})`);
     }
 
+    // =====================================================
+    // BLOQUE 5: ESTILOS DEL PASO ACTUAL
+    // =====================================================
+    // ACTUALIZA EL ESTADO VISUAL DE NODOS, ARISTAS DEL ÁRBOL Y ARISTA EVALUADA.
     function aplicarEstilosPaso(paso) {
+        // MUESTRA SOLO LOS DATOS CORTOS DEL PASO Y RESTAURA LOS ESTILOS BASE.
         if(inputs.statusBox) inputs.statusBox.innerHTML = paso.mensaje;
 
         d3.selectAll("circle").attr("stroke", "#3f3d56").style("filter", "none");
@@ -259,17 +301,20 @@ document.addEventListener('DOMContentLoaded', () => {
             .attr("marker-end", "url(#arrow-normal)").style("filter", "none");
         d3.selectAll(".link-text").attr("fill", "#4a485c").attr("font-weight", "normal");
 
+        // RESALTA LOS NODOS QUE YA FORMAN PARTE DEL CONJUNTO CONECTADO.
         paso.conectados.forEach(nodoId => {
             d3.selectAll("circle").filter(d => d && d.id === nodoId).attr("stroke", "#00f0ff").attr("stroke-width", 3)
               .style("filter", "drop-shadow(0px 0px 8px rgba(0,240,255,0.6))");
         });
 
+        // RESALTA TODAS LAS ARISTAS INCORPORADAS AL ÁRBOL.
         paso.aristasMST.forEach(e => {
             d3.selectAll(".link").filter(d => d && d.id === e.id).attr("stroke", "#00f0ff").attr("stroke-width", 4)
               .attr("marker-end", "url(#arrow-mst)");
             d3.selectAll(".link-text").filter(d => d && d.id === e.id).attr("fill", "#00f0ff").attr("font-weight", "bold");
         });
 
+        // DESTACA LA ARISTA QUE SE EVALUÓ EN LA ITERACIÓN ACTUAL.
         if (paso.aristaEvaluada) {
             let linea = d3.selectAll(".link").filter(d => d && d.id === paso.aristaEvaluada.id);
             linea.attr("stroke", "#bd5bf7").attr("stroke-width", 5)
@@ -284,9 +329,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // =====================================================
+    // BLOQUE 6: CONTROLES Y RESULTADO FINAL
+    // =====================================================
+    // INICIA PRIM, GUARDA LAS ITERACIONES Y PREPARA EL RESUMEN FINAL.
     if(inputs.btnCalcular) {
         inputs.btnCalcular.addEventListener('click', () => {
             try {
+                // EJECUTA EL ALGORITMO Y GUARDA SU HISTORIAL Y COSTO FINAL.
                 const resultado = generarPasosPrim();
                 pasosAlgoritmo = resultado.pasos;
                 pasoActual = 0;
@@ -309,6 +359,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     inputs.metricTotal.textContent = resultado.costoFinal;
                 }
 
+                // PRESENTA EL PRIMER PASO Y LAS ARISTAS FINALES DEL ÁRBOL.
                 aplicarEstilosPaso(pasosAlgoritmo[pasoActual]);
             } catch (err) {
                 alert(err instanceof Error ? err.message : 'No se pudo calcular el árbol de mínima expansión.');
@@ -316,6 +367,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // AVANZA ENTRE ITERACIONES Y MUESTRA EL RESULTADO CUANDO TERMINAN.
     if(inputs.btnSiguiente) {
         inputs.btnSiguiente.addEventListener('click', () => {
             pasoActual++;
@@ -340,6 +392,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // RETROCEDE ENTRE ITERACIONES SIN PASAR DEL ESTADO INICIAL.
     if(inputs.btnAnterior) {
         inputs.btnAnterior.addEventListener('click', () => {
             if (pasoActual > 0) {

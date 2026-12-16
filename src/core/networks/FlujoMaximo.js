@@ -1,4 +1,10 @@
+// MÓDULO DE FLUJO MÁXIMO: ALGORITMO DE ETIQUETADO DE TAHA
+// =====================================================
+// BLOQUE 1: DOM Y ESTADO
+// =====================================================
+// INICIALIZA REFERENCIAS, ESTADO DE LA RED Y CONTROLES AL CARGAR EL DOM.
 document.addEventListener('DOMContentLoaded', () => {
+    // CONSERVA ARCOS, NODOS, HISTORIAL Y POSICIÓN ACTUAL DE NAVEGACIÓN.
     let arcos = []; 
     let conjuntoNodos = new Set();
     
@@ -28,6 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const metricMaxFlow = document.getElementById('metric-max-flow');
     const flowTableWrapper = document.getElementById('flow-table-wrapper');
 
+    // ESCAPA TEXTO PARA INSERTARLO DE FORMA SEGURA EN HTML; DEVUELVE UNA CADENA.
     function escapeHTML(value) {
         return String(value).replace(/[&<>"']/g, character => ({
             '&': '&amp;',
@@ -38,6 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
         })[character]);
     }
 
+    // OCULTA RESULTADOS Y REINICIA EL HISTORIAL CUANDO CAMBIA LA RED.
     function invalidarCalculo() {
         historialPasos = [];
         indicePaso = 0;
@@ -48,10 +56,13 @@ document.addEventListener('DOMContentLoaded', () => {
         flowRoutesOutput.innerHTML = '';
         metricMaxFlow.textContent = '0';
         flowTableWrapper.innerHTML = '';
-        statusBox.textContent = 'Red modificada. Ejecuta nuevamente el algoritmo.';
+        statusBox.textContent = 'Red modificada.';
     }
 
-    // --- 1. AÑADIR ARCO ---
+    // =====================================================
+    // BLOQUE 2: ENTRADA DE ARCOS Y CAPACIDADES C_IJ Y C_JI
+    // =====================================================
+    // VALIDA Y AGREGA UN ARCO BIDIRECCIONAL CON CAPACIDADES INGRESADAS.
     btnAdd.addEventListener('click', () => {
         const u = inputOrigen.value.trim().toUpperCase();
         const v = inputDestino.value.trim().toUpperCase();
@@ -60,6 +71,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const c_ij = Number(textoCapIJ);
         const c_ji = Number(textoCapJI);
 
+        // RECHAZA EXTREMOS VACÍOS O IGUALES Y CAPACIDADES VACÍAS, INVÁLIDAS O NEGATIVAS.
         if (!u || !v || u === v) {
             return alert('Ingrese nombres válidos y distintos para los nodos.');
         }
@@ -83,14 +95,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         inputOrigen.value = '';
         inputDestino.value = '';
-        inputCapIJ.value = '5';
-        inputCapJI.value = '0';
+        inputCapIJ.value = '';
+        inputCapJI.value = '';
         inputOrigen.focus();
 
         actualizarListaArcos();
         dibujarGrafo();
     });
 
+    // RENDERIZA LOS ARCOS REGISTRADOS Y SUS CONTROLES PARA ELIMINARLOS.
     function actualizarListaArcos() {
         if (arcos.length === 0) {
             liveList.innerHTML = '<p class="empty-notice">No hay conexiones en la red.</p>';
@@ -119,6 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // RECONSTRUYE EL CONJUNTO DE NODOS A PARTIR DE LOS ARCOS ACTUALES.
     function recalcularNodos() {
         conjuntoNodos.clear();
         arcos.forEach(a => {
@@ -127,6 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // LIMPIA COMPLETAMENTE LA RED Y EL ESTADO DE LOS RESULTADOS.
     btnReset.addEventListener('click', () => {
         arcos = [];
         conjuntoNodos.clear();
@@ -139,8 +154,12 @@ document.addEventListener('DOMContentLoaded', () => {
     inputFuente.addEventListener('input', invalidarCalculo);
     inputSumidero.addEventListener('input', invalidarCalculo);
 
-    // --- 2. ALGORITMO DE ETIQUETADO DE TAHA ---
+    // =====================================================
+    // BLOQUE 3: CÓDIGO PRINCIPAL DEL ALGORITMO
+    // =====================================================
+    // CALCULA EL FLUJO MÁXIMO; RECIBE FUENTE Y SUMIDERO Y DEVUELVE PASOS, RUTAS Y RESIDUOS.
     function ejecutarAlgoritmoEtiquetado(fuente, sumidero) {
+        // VALIDA QUE LOS NODOS EXTREMOS EXISTAN Y SEAN DISTINTOS.
         if (!conjuntoNodos.has(fuente) || !conjuntoNodos.has(sumidero)) {
             throw new Error('Los nodos Fuente o Sumidero especificados no existen en la red.');
         }
@@ -150,12 +169,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let pasos = [];
         
+        // INICIALIZA LA MATRIZ DE CAPACIDADES RESIDUALES PARA TODOS LOS PARES DE NODOS.
         let c = Object.create(null);
         conjuntoNodos.forEach(n1 => {
             c[n1] = {};
             conjuntoNodos.forEach(n2 => { c[n1][n2] = 0; });
         });
 
+        // COPIA LAS CAPACIDADES INGRESADAS EN SUS DOS DIRECCIONES.
         arcos.forEach(a => {
             c[a.u][a.v] = a.C_ij;
             c[a.v][a.u] = a.C_ji;
@@ -165,24 +186,28 @@ document.addEventListener('DOMContentLoaded', () => {
         let flujoTotal = 0;
         let numeroRuta = 1;
 
+        // BUSCA RUTAS DE AVANCE HASTA QUE NO SE PUEDA AUMENTAR EL FLUJO.
         while (true) {
+            // INICIA CADA BÚSQUEDA CON LA ETIQUETA DE FUENTE [INFINITO, GUION].
             let etiquetas = Object.create(null);
-            // Usamos '∞' como string para evitar errores al convertir a JSON
             etiquetas[fuente] = { a: '∞', i: '-' };
             let nodoActual = fuente;
 
+            // REGISTRA EL ESTADO INICIAL DE LA BÚSQUEDA CON DATOS CONCISOS.
             pasos.push({
                 tipo: 'INICIO_RUTA',
                 etiquetas: JSON.parse(JSON.stringify(etiquetas)),
                 residuos: JSON.parse(JSON.stringify(c)),
                 nodoActual,
-                mensaje: `<strong>Paso 1:</strong> Nodo fuente <strong>${escapeHTML(fuente)}</strong> etiquetado con <strong>[&infin;, -]</strong>. Inicia búsqueda de Ruta ${numeroRuta}.`
+                mensaje: `Ruta ${numeroRuta} | Inicio: ${escapeHTML(fuente)} | [∞, -]`
             });
 
             let rutaEncontrada = false;
             let nodosRemovidos = Object.create(null);
 
+            // EXPLORA NODOS CON CAPACIDAD RESIDUAL Y RETROCEDE CUANDO HAY CALLEJÓN SIN SALIDA.
             while (true) {
+                // CONSTRUYE S_I CON VECINOS NO ETIQUETADOS Y NO DESCARTADOS.
                 let S_i = [];
                 conjuntoNodos.forEach(j => {
                     if (!etiquetas[j] && c[nodoActual][j] > 0) {
@@ -192,6 +217,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 });
 
+                // SI HAY CANDIDATOS, SELECCIONA EL DE MAYOR CAPACIDAD RESIDUAL.
                 if (S_i.length > 0) {
                     let k = S_i[0];
                     let maxCap = c[nodoActual][k];
@@ -203,18 +229,21 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                     });
 
+                    // ETIQUETA EL VECINO CON EL MÍNIMO ENTRE EL LÍMITE PREVIO Y SU CAPACIDAD RESIDUAL.
                     let capAnterior = etiquetas[nodoActual].a === '∞' ? Infinity : etiquetas[nodoActual].a;
                     let a_k = Math.min(capAnterior, maxCap);
                     etiquetas[k] = { a: a_k, i: nodoActual };
 
+                    // GUARDA LA ETIQUETA [A, I] PARA MOSTRAR ESTE AVANCE.
                     pasos.push({
                         tipo: 'ETIQUETADO',
                         etiquetas: JSON.parse(JSON.stringify(etiquetas)),
                         residuos: JSON.parse(JSON.stringify(c)),
                         nodoActual: k,
-                        mensaje: `<strong>Paso 3:</strong> Desde nodo <strong>${escapeHTML(nodoActual)}</strong> se selecciona nodo <strong>${escapeHTML(k)}</strong> con residuo c_${escapeHTML(nodoActual)}${escapeHTML(k)} = ${maxCap}. Se asigna etiqueta <strong>[${a_k}, ${escapeHTML(nodoActual)}]</strong>.`
+                        mensaje: `Etiqueta | ${escapeHTML(k)} | [${a_k}, ${escapeHTML(nodoActual)}] | Residuo: ${maxCap}`
                     });
 
+                    // DETIENE LA BÚSQUEDA CUANDO EL SUMIDERO RECIBE UNA ETIQUETA.
                     if (k === sumidero) {
                         rutaEncontrada = true;
                         break;
@@ -222,16 +251,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     nodoActual = k;
                 } else {
+                    // SI SE AGOTAN LOS CANDIDATOS EN LA FUENTE, TERMINA ESTA BÚSQUEDA.
                     if (nodoActual === fuente) {
                         pasos.push({
                             tipo: 'FIN',
                             etiquetas: JSON.parse(JSON.stringify(etiquetas)),
                             residuos: JSON.parse(JSON.stringify(c)),
                             nodoActual: fuente,
-                            mensaje: `<strong>Paso 6 (Solución):</strong> No hay más rutas de avance desde la fuente. El algoritmo ha finalizado.`
+                            mensaje: `Fin | Sin más nodos alcanzables desde ${escapeHTML(fuente)}`
                         });
                         break;
                     } else {
+                        // DESCARTA EL NODO SIN AVANCE Y REGRESA A SU PREDECESOR ETIQUETADO.
                         let r = etiquetas[nodoActual].i;
                         if (!nodosRemovidos[r]) nodosRemovidos[r] = new Set();
                         nodosRemovidos[r].add(nodoActual);
@@ -243,7 +274,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             etiquetas: JSON.parse(JSON.stringify(etiquetas)),
                             residuos: JSON.parse(JSON.stringify(c)),
                             nodoActual: r,
-                            mensaje: `<strong>Paso 4 (Retroceso):</strong> Vía muerta en nodo <strong>${escapeHTML(nodoActual)}</strong>. Se retrocede al nodo <strong>${escapeHTML(r)}</strong>.`
+                            mensaje: `Retroceso | ${escapeHTML(nodoActual)} → ${escapeHTML(r)}`
                         });
 
                         nodoActual = r;
@@ -251,8 +282,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
+            // TERMINA EL ALGORITMO SI NO SE ALCANZÓ EL SUMIDERO EN ESTA BÚSQUEDA.
             if (!rutaEncontrada) break;
 
+            // RETROCEDE DESDE EL SUMIDERO PARA RECONSTRUIR LA RUTA DE AVANCE.
             let caminoInverso = [];
             let curr = sumidero;
             while (curr !== '-') {
@@ -262,9 +295,11 @@ document.addEventListener('DOMContentLoaded', () => {
             let rutaAvance = caminoInverso.reverse();
             let f_p = etiquetas[sumidero].a;
 
+            // ACUMULA EL FLUJO DE LA RUTA Y GUARDA SU SECUENCIA DE NODOS.
             flujoTotal += f_p;
             rutasDeAvance.push({ ruta: rutaAvance, flujo: f_p });
 
+            // ACTUALIZA CAPACIDAD RESIDUAL DIRECTA E INCREMENTA LA INVERSA.
             for (let idx = 0; idx < rutaAvance.length - 1; idx++) {
                 let u_p = rutaAvance[idx];
                 let v_p = rutaAvance[idx + 1];
@@ -273,13 +308,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 c[v_p][u_p] += f_p;
             }
 
+            // REGISTRA LA RUTA, SU FLUJO Y LA MATRIZ RESIDUAL ACTUALIZADA.
             pasos.push({
                 tipo: 'ACTUALIZACION_RESIDUOS',
                 etiquetas: JSON.parse(JSON.stringify(etiquetas)),
                 residuos: JSON.parse(JSON.stringify(c)),
                 rutaDestacada: rutaAvance,
                 flujoRuta: f_p,
-                mensaje: `<strong>Paso 5 (Actualización):</strong> Ruta ${numeroRuta} encontrada: <strong>${rutaAvance.map(escapeHTML).join(' &rarr; ')}</strong> con flujo f_${numeroRuta} = ${f_p}. Capacidades residuales actualizadas.`
+                mensaje: `Ruta ${numeroRuta} | ${rutaAvance.map(escapeHTML).join(' → ')} | Flujo: ${f_p}`
             });
 
             numeroRuta++;
@@ -288,7 +324,10 @@ document.addEventListener('DOMContentLoaded', () => {
         return { pasos, flujoTotal, rutasDeAvance, residuosFinales: c };
     }
 
-    // --- 3. GENERAR TABLA TIPO TAHA DE FLUJOS EN ARCOS ---
+    // =====================================================
+    // BLOQUE 4: TABLA DE FLUJOS FINALES
+    // =====================================================
+    // CONSTRUYE Y DEVUELVE LA TABLA DE FLUJOS A PARTIR DE LOS RESIDUOS FINALES.
     function generarTablaFlujosFinales(residuosFinales) {
         let html = `
         <table class="results-table">
@@ -302,6 +341,7 @@ document.addEventListener('DOMContentLoaded', () => {
             </thead>
             <tbody>`;
 
+        // COMPARA CAPACIDADES INICIALES Y RESIDUALES PARA OBTENER FLUJO Y DIRECCIÓN.
         arcos.forEach(arco => {
             const u = arco.u;
             const v = arco.v;
@@ -338,7 +378,10 @@ document.addEventListener('DOMContentLoaded', () => {
         return html;
     }
 
-    // --- 4. RENDERIZADO D3.JS DEL GRAFO ---
+    // =====================================================
+    // BLOQUE 5: DIBUJO D3 Y CONTROL DE PASOS
+    // =====================================================
+    // DIBUJA LA RED Y RESALTA EL PASO ACTUAL; RECIBE UN PASO O NULL.
     function dibujarGrafo(pasoActual = null) {
         const container = document.getElementById('network-svg-container');
         container.innerHTML = '';
@@ -352,6 +395,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .attr('height', '100%')
             .attr('viewBox', `0 0 ${width} ${height}`);
 
+        // PREPARA LOS DATOS DE NODOS Y ARCOS Y CALCULA SUS POSICIONES CON FUERZAS.
         const nodesData = Array.from(conjuntoNodos).map(id => ({ id }));
         const linksData = arcos.map(a => ({ source: a.u, target: a.v, C_ij: a.C_ij, C_ji: a.C_ji }));
 
@@ -361,6 +405,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .force('center', d3.forceCenter(width / 2, height / 2))
             .stop();
 
+        // AVANZA LA SIMULACIÓN PARA FIJAR LAS COORDENADAS ANTES DE RENDERIZAR.
         for (let i = 0; i < 300; ++i) simulation.tick();
 
         const padding = 50;
@@ -375,6 +420,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .attr('stroke', '#222035')
             .attr('stroke-width', 3);
 
+        // RESALTA LAS ARISTAS QUE PERTENECEN A LA RUTA DE AVANCE ACTUAL.
         if (pasoActual && pasoActual.rutaDestacada) {
             const ruta = pasoActual.rutaDestacada;
             for (let i = 0; i < ruta.length - 1; i++) {
@@ -386,6 +432,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        // DIBUJA CAPACIDADES RESIDUALES Y ETIQUETAS DE LOS NODOS.
         svg.selectAll('.link-text').data(linksData).enter().append('text')
             .attr('x', d => (d.source.x + d.target.x) / 2)
             .attr('y', d => (d.source.y + d.target.y) / 2 - 8)
@@ -428,7 +475,7 @@ document.addEventListener('DOMContentLoaded', () => {
             })
             .attr('font-weight', 'bold');
 
-        // Renderizado limpio de la etiqueta [a_j, i]
+        // MUESTRA LA ETIQUETA [A, I] SOBRE LOS NODOS ALCANZADOS.
         nodes.append('text')
             .attr('text-anchor', 'middle')
             .attr('dy', -32)
@@ -445,15 +492,17 @@ document.addEventListener('DOMContentLoaded', () => {
             });
     }
 
-    // --- 5. CONTROL DE PASOS Y EJECUCIÓN ---
+    // REGISTRA LOS RESIDUOS FINALES PARA MOSTRARLOS EN LA TABLA.
     let ultimosResiduosFinales = null;
 
+    // VALIDA EXTREMOS, EJECUTA EL ALGORITMO Y PRESENTA SUS RESULTADOS.
     btnCalculate.addEventListener('click', () => {
         invalidarCalculo();
         const fuente = inputFuente.value.trim().toUpperCase();
         const sumidero = inputSumidero.value.trim().toUpperCase();
 
         try {
+            // CALCULA LAS RUTAS DE AVANCE Y CONSERVA EL HISTORIAL Y LOS RESIDUOS.
             const resultado = ejecutarAlgoritmoEtiquetado(fuente, sumidero);
             historialPasos = resultado.pasos;
             indicePaso = 0;
@@ -467,10 +516,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 `<p><strong>Ruta N_${i + 1}:</strong> ${r.ruta.map(escapeHTML).join(' &rarr; ')} | Flujo f_${i + 1} = <strong>${r.flujo}</strong></p>`
             ).join('');
 
-            flowRoutesOutput.innerHTML = textoRutas || '<p>No se encontraron rutas con flujo positivo.</p>';
+            flowRoutesOutput.innerHTML = textoRutas || '<p>Sin rutas de avance.</p>';
             metricMaxFlow.textContent = resultado.flujoTotal;
 
-            // Generar la tabla final tipo Taha
+            // RENDERIZA LA TABLA DE FLUJOS FINALES.
             flowTableWrapper.innerHTML = generarTablaFlujosFinales(resultado.residuosFinales);
 
             actualizarEstadoPaso();
@@ -479,6 +528,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // PRESENTA EL PASO ACTIVO Y ACTUALIZA EL GRAFO Y LOS CONTROLES.
     function actualizarEstadoPaso() {
         const paso = historialPasos[indicePaso];
         statusBox.innerHTML = paso.mensaje;
@@ -493,6 +543,7 @@ document.addEventListener('DOMContentLoaded', () => {
         dibujarGrafo(paso);
     }
 
+    // AVANZA EL HISTORIAL O MUESTRA EL PANEL DE RESULTADOS AL FINAL.
     btnNext.addEventListener('click', () => {
         if (indicePaso < historialPasos.length - 1) {
             indicePaso++;
@@ -506,6 +557,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // RETROCEDE UNA POSICIÓN CUANDO EXISTE UN PASO ANTERIOR.
     btnPrev.addEventListener('click', () => {
         if (indicePaso > 0) {
             indicePaso--;

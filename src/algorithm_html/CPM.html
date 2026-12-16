@@ -18,7 +18,6 @@
     <header class="app-header">
         <a href="../../index.html" class="btn btn-purple" style="display: inline-block; width: auto; margin-bottom: 12px; text-decoration: none;">Volver al menú</a>
         <h1 class="main-title">Módulo de Redes: Algoritmo CPM</h1>
-        <p class="sub-title">Método de la Ruta Crítica para la Gestión Estructurada de Proyectos</p>
     </header>
 
     <main class="dashboard-container">
@@ -27,22 +26,21 @@
                 <h2 class="card-title">1. Registrar Actividad</h2>
                 <div class="form-group">
                     <label>Identificador (Letra/Nombre):</label>
-                    <input type="text" id="activity-id" placeholder="Ej. A o Tarea1">
+                    <input type="text" id="activity-id">
                 </div>
                 <div class="form-group">
                     <label>Duración esperada:</label>
-                    <input type="number" id="activity-duration" min="0" placeholder="Ej. 10">
+                    <input type="number" id="activity-duration" min="0">
                 </div>
                 <div class="form-group">
                     <label>Predecesores (Separados por comas):</label>
-                    <input type="text" id="activity-predecessors" placeholder="Ej. A, B (Vacío si es la primera)">
+                    <input type="text" id="activity-predecessors">
                 </div>
                 <button type="button" id="btn-add-activity" class="btn btn-purple">Añadir Actividad</button>
             </section>
 
             <section class="CPM-card mt-20">
                 <h2 class="card-title">2. Calcular Ruta Crítica</h2>
-                <p class="card-instruction">Procesa la red para estructurar las holguras y descubrir el camino crítico.</p>
                 <button type="button" id="btn-calculate-cpm" class="btn btn-neon-blue">Calcular Tiempos</button>
             </section>
             
